@@ -1,0 +1,297 @@
+{
+  "schema_version": "1.0",
+  "default_scenario_groups": ["core", "extensions"],
+  "severity_levels": [0.5, 1.0, 1.5, 2.0, 3.0],
+  "active_severity": 1.0,
+  "units": {
+    "spot_shapes": "percent change in index spot",
+    "basis_shapes": "annualised percentage points, positive = futures stronger = Borrow lower",
+    "term_shapes": "annualised percentage points by tenor, positive = futures stronger",
+    "cross_patterns": "multiplier applied to the term curve by index IH/IF/IC/IM",
+    "basis_bp": "basis move in bp of spot, not annualised bp",
+    "direct_points": "index points on a 4,000-point reference index; scale_by_spot scales by each index spot/4000",
+    "financing_bp": "change in annualised financing rate, bp",
+    "short_adjustment_bp": "change in effective securities-lending adjustment, bp; subtracted in the fair-value formula",
+    "dividend": "index points in maturity buckets; bucket j is cumulative through contract j",
+    "residual_basis": "index points by tenor"
+  },
+  "core": {
+    "enabled": true,
+    "expected_count": 13431,
+    "description": "11 spot shapes x 11 basis-level shapes x (1 zero curve + 22 non-zero term curves x 5 cross-index patterns)",
+    "spot_shapes": [
+      {"key": "neutral", "name": "Spot neutral", "vector": [0, 0, 0, 0]},
+      {"key": "parallel_up", "name": "Spot parallel +10%", "vector": [10, 10, 10, 10]},
+      {"key": "parallel_down", "name": "Spot parallel -10%", "vector": [-10, -10, -10, -10]},
+      {"key": "small_led_up", "name": "Small-cap led +[3,5,10,15]%", "vector": [3, 5, 10, 15]},
+      {"key": "small_led_down", "name": "Small-cap led -[3,5,10,15]%", "vector": [-3, -5, -10, -15]},
+      {"key": "large_led_up", "name": "Large-cap led +[15,10,5,3]%", "vector": [15, 10, 5, 3]},
+      {"key": "large_led_down", "name": "Large-cap led -[15,10,5,3]%", "vector": [-15, -10, -5, -3]},
+      {"key": "small_rotation", "name": "Small-cap rotation [-5,-3,5,10]%", "vector": [-5, -3, 5, 10]},
+      {"key": "large_rotation", "name": "Large-cap rotation [10,5,-3,-5]%", "vector": [10, 5, -3, -5]},
+      {"key": "crash", "name": "Crash [-15,-18,-22,-25]%", "vector": [-15, -18, -22, -25]},
+      {"key": "squeeze", "name": "Short squeeze [8,10,15,20]%", "vector": [8, 10, 15, 20]}
+    ],
+    "basis_shapes": [
+      {"key": "neutral", "name": "Basis level neutral", "vector": [0, 0, 0, 0]},
+      {"key": "parallel_up", "name": "Basis parallel +5 pp", "vector": [5, 5, 5, 5]},
+      {"key": "parallel_down", "name": "Basis parallel -5 pp", "vector": [-5, -5, -5, -5]},
+      {"key": "small_up", "name": "Small-cap basis +[1,2,5,10] pp", "vector": [1, 2, 5, 10]},
+      {"key": "small_down", "name": "Small-cap basis -[1,2,5,10] pp", "vector": [-1, -2, -5, -10]},
+      {"key": "large_up", "name": "Large-cap basis +[10,7,2,1] pp", "vector": [10, 7, 2, 1]},
+      {"key": "large_down", "name": "Large-cap basis -[10,7,2,1] pp", "vector": [-10, -7, -2, -1]},
+      {"key": "divergence", "name": "Basis divergence +[5,3,-5,-10] pp", "vector": [5, 3, -5, -10]},
+      {"key": "divergence_reverse", "name": "Basis divergence reverse -[5,3,-5,-10] pp", "vector": [-5, -3, 5, 10]},
+      {"key": "extreme_up", "name": "Basis extreme +[10,12,15,20] pp", "vector": [10, 12, 15, 20]},
+      {"key": "extreme_down", "name": "Basis extreme -[10,12,15,20] pp", "vector": [-10, -12, -15, -20]}
+    ],
+    "term_shapes": [
+      {"key": "steepen", "name": "Term steepen [-6,-2,2,6] pp", "vector": [-6, -2, 2, 6]},
+      {"key": "flatten", "name": "Term flatten [6,2,-2,-6] pp", "vector": [6, 2, -2, -6]},
+      {"key": "butterfly_pos", "name": "Term positive butterfly [-5,5,5,-5] pp", "vector": [-5, 5, 5, -5]},
+      {"key": "butterfly_neg", "name": "Term negative butterfly [5,-5,-5,5] pp", "vector": [5, -5, -5, 5]},
+      {"key": "near_roll_crowding", "name": "Near roll crowding [10,-10,0,0] pp", "vector": [10, -10, 0, 0]},
+      {"key": "near_roll_reverse", "name": "Near roll reverse [-10,10,0,0] pp", "vector": [-10, 10, 0, 0]},
+      {"key": "quarter_mismatch", "name": "Quarter mismatch [0,0,10,-10] pp", "vector": [0, 0, 10, -10]},
+      {"key": "quarter_mismatch_reverse", "name": "Quarter mismatch reverse [0,0,-10,10] pp", "vector": [0, 0, -10, 10]},
+      {"key": "near_far_strong", "name": "Near/far relative strong [7.5,2.5,-2.5,-7.5] pp", "vector": [7.5, 2.5, -2.5, -7.5]},
+      {"key": "near_far_weak", "name": "Near/far relative weak [-7.5,-2.5,2.5,7.5] pp", "vector": [-7.5, -2.5, 2.5, 7.5]},
+      {"key": "front_butterfly_pos", "name": "Front butterfly [-5,10,-5,0] pp", "vector": [-5, 10, -5, 0]},
+      {"key": "front_butterfly_neg", "name": "Front butterfly reverse [5,-10,5,0] pp", "vector": [5, -10, 5, 0]},
+      {"key": "back_butterfly_pos", "name": "Back butterfly [0,-5,10,-5] pp", "vector": [0, -5, 10, -5]},
+      {"key": "back_butterfly_neg", "name": "Back butterfly reverse [0,5,-10,5] pp", "vector": [0, 5, -10, 5]},
+      {"key": "local_M1_up", "name": "Local M1 +7.5 / others -2.5 pp", "vector": [7.5, -2.5, -2.5, -2.5]},
+      {"key": "local_M2_up", "name": "Local M2 +7.5 / others -2.5 pp", "vector": [-2.5, 7.5, -2.5, -2.5]},
+      {"key": "local_Q1_up", "name": "Local Q1 +7.5 / others -2.5 pp", "vector": [-2.5, -2.5, 7.5, -2.5]},
+      {"key": "local_Q2_up", "name": "Local Q2 +7.5 / others -2.5 pp", "vector": [-2.5, -2.5, -2.5, 7.5]},
+      {"key": "local_M1_down", "name": "Local M1 -7.5 / others +2.5 pp", "vector": [-7.5, 2.5, 2.5, 2.5]},
+      {"key": "local_M2_down", "name": "Local M2 -7.5 / others +2.5 pp", "vector": [2.5, -7.5, 2.5, 2.5]},
+      {"key": "local_Q1_down", "name": "Local Q1 -7.5 / others +2.5 pp", "vector": [2.5, 2.5, -7.5, 2.5]},
+      {"key": "local_Q2_down", "name": "Local Q2 -7.5 / others +2.5 pp", "vector": [2.5, 2.5, 2.5, -7.5]}
+    ],
+    "cross_patterns": [
+      {"key": "same", "name": "Cross-index same [1,1,1,1]", "vector": [1, 1, 1, 1]},
+      {"key": "small_amp", "name": "Cross-index small-cap amplified [0.5,0.75,1.25,1.5]", "vector": [0.5, 0.75, 1.25, 1.5]},
+      {"key": "large_amp", "name": "Cross-index large-cap amplified [1.5,1.25,0.75,0.5]", "vector": [1.5, 1.25, 0.75, 0.5]},
+      {"key": "divergence", "name": "Cross-index large/small divergence [1,1,-1,-1]", "vector": [1, 1, -1, -1]},
+      {"key": "im_only", "name": "Cross-index IM only [0,0,0,1]", "vector": [0, 0, 0, 1]}
+    ]
+  },
+  "extensions": {
+    "enabled": true,
+    "index_shocks": [
+      {"key": "IH_up_10", "index": "IH", "spot_pct": 10, "name": "IH isolated +10%"},
+      {"key": "IH_down_10", "index": "IH", "spot_pct": -10, "name": "IH isolated -10%"},
+      {"key": "IF_up_10", "index": "IF", "spot_pct": 10, "name": "IF isolated +10%"},
+      {"key": "IF_down_10", "index": "IF", "spot_pct": -10, "name": "IF isolated -10%"},
+      {"key": "IC_up_10", "index": "IC", "spot_pct": 10, "name": "IC isolated +10%"},
+      {"key": "IC_down_10", "index": "IC", "spot_pct": -10, "name": "IC isolated -10%"},
+      {"key": "IM_up_10", "index": "IM", "spot_pct": 10, "name": "IM isolated +10%"},
+      {"key": "IM_down_10", "index": "IM", "spot_pct": -10, "name": "IM isolated -10%"}
+    ],
+    "basis_bp": [
+      {"key": "parallel_100_up", "name": "Spot-relative basis +[100,100,100,100] bp", "vector": [100, 100, 100, 100]},
+      {"key": "parallel_100_down", "name": "Spot-relative basis -[100,100,100,100] bp", "vector": [-100, -100, -100, -100]},
+      {"key": "small_200_up", "name": "Spot-relative basis +[30,50,100,200] bp", "vector": [30, 50, 100, 200]},
+      {"key": "small_200_down", "name": "Spot-relative basis -[30,50,100,200] bp", "vector": [-30, -50, -100, -200]},
+      {"key": "large_200_up", "name": "Spot-relative basis +[200,150,50,30] bp", "vector": [200, 150, 50, 30]},
+      {"key": "large_200_down", "name": "Spot-relative basis -[200,150,50,30] bp", "vector": [-200, -150, -50, -30]},
+      {"key": "divergence_up", "name": "Spot-relative basis +[100,50,-100,-200] bp", "vector": [100, 50, -100, -200]},
+      {"key": "divergence_down", "name": "Spot-relative basis -[100,50,-100,-200] bp", "vector": [-100, -50, 100, 200]},
+      {"key": "extreme_up", "name": "Spot-relative basis +[200,300,400,500] bp", "vector": [200, 300, 400, 500]},
+      {"key": "extreme_down", "name": "Spot-relative basis -[200,300,400,500] bp", "vector": [-200, -300, -400, -500]}
+    ],
+    "direct_points": [
+      {"key": "parallel_40_up", "name": "Direct futures +[40,40,40,40] pts @4,000", "tenor_points": [40, 40, 40, 40], "scale_by_spot": true},
+      {"key": "parallel_40_down", "name": "Direct futures -[40,40,40,40] pts @4,000", "tenor_points": [-40, -40, -40, -40], "scale_by_spot": true},
+      {"key": "slope_up", "name": "Direct futures slope +[-40,-20,20,40] pts", "tenor_points": [-40, -20, 20, 40], "scale_by_spot": true},
+      {"key": "slope_down", "name": "Direct futures slope -[-40,-20,20,40] pts", "tenor_points": [40, 20, -40, -40], "scale_by_spot": true},
+      {"key": "butterfly_up", "name": "Direct futures butterfly +[-20,40,40,-20] pts", "tenor_points": [-20, 40, 40, -20], "scale_by_spot": true},
+      {"key": "butterfly_down", "name": "Direct futures butterfly -[-20,40,40,-20] pts", "tenor_points": [20, -40, -40, 20], "scale_by_spot": true},
+      {"key": "front_up", "name": "Direct futures front +[80,40,0,0] pts", "tenor_points": [80, 40, 0, 0], "scale_by_spot": true},
+      {"key": "front_down", "name": "Direct futures front -[80,40,0,0] pts", "tenor_points": [-80, -40, 0, 0], "scale_by_spot": true},
+      {"key": "back_up", "name": "Direct futures back +[0,0,40,80] pts", "tenor_points": [0, 0, 40, 80], "scale_by_spot": true},
+      {"key": "back_down", "name": "Direct futures back -[0,0,40,80] pts", "tenor_points": [0, 0, -40, -80], "scale_by_spot": true},
+      {"key": "roll_crowding", "name": "Direct futures roll crowding +[80,-80,0,0] pts", "tenor_points": [80, -80, 0, 0], "scale_by_spot": true},
+      {"key": "roll_crowding_reverse", "name": "Direct futures roll crowding -[80,-80,0,0] pts", "tenor_points": [-80, 80, 0, 0], "scale_by_spot": true}
+    ],
+    "financing": [
+      {"key": "parallel_150_up", "name": "Financing parallel +150 bp", "vector": [150, 150, 150, 150]},
+      {"key": "parallel_150_down", "name": "Financing parallel -150 bp", "vector": [-150, -150, -150, -150]},
+      {"key": "steepen", "name": "Financing steepen [-100,-50,50,150] bp", "vector": [-100, -50, 50, 150]},
+      {"key": "flatten", "name": "Financing flatten [150,50,-50,-100] bp", "vector": [150, 50, -50, -100]},
+      {"key": "butterfly_up", "name": "Financing butterfly +[-50,150,150,-50] bp", "vector": [-50, 150, 150, -50]},
+      {"key": "butterfly_down", "name": "Financing butterfly -[-50,150,150,-50] bp", "vector": [50, -150, -150, 50]},
+      {"key": "near_squeeze", "name": "Financing near squeeze [300,200,100,0] bp", "vector": [300, 200, 100, 0]},
+      {"key": "far_squeeze", "name": "Financing far squeeze [0,50,150,300] bp", "vector": [0, 50, 150, 300]}
+    ],
+    "short_adjustment": [
+      {"key": "overall_300_up", "name": "Effective securities-lending adjustment +300 bp", "vector": [300, 300, 300, 300]},
+      {"key": "overall_150_down", "name": "Effective securities-lending adjustment -150 bp", "vector": [-150, -150, -150, -150]},
+      {"key": "near_scarce", "name": "Near-tenor collateral scarcity [800,500,200,100] bp", "vector": [800, 500, 200, 100]},
+      {"key": "far_scarce", "name": "Far-tenor collateral scarcity [100,200,500,800] bp", "vector": [100, 200, 500, 800]},
+      {"key": "mid_scarce", "name": "Mid-tenor collateral scarcity [0,500,500,0] bp", "vector": [0, 500, 500, 0]}
+    ],
+    "dividends": [
+      {"key": "all_up_30", "name": "Dividends all buckets +30%", "change_pct_by_bucket": [30, 30, 30, 30]},
+      {"key": "all_down_30", "name": "Dividends all buckets -30%", "change_pct_by_bucket": [-30, -30, -30, -30]},
+      {"key": "all_down_50", "name": "Dividends all buckets -50%", "change_pct_by_bucket": [-50, -50, -50, -50]},
+      {"key": "near_up_50", "name": "Near dividends +50%", "change_pct_by_bucket": [50, 50, 0, 0]},
+      {"key": "far_up", "name": "Far dividends [0,0,30,50]%", "change_pct_by_bucket": [0, 0, 30, 50]},
+      {"key": "migrate_q1_to_q2_15", "name": "Dividend migration Q1 to Q2 15 pts", "bucket_changes": [0, 0, -15, 15]},
+      {"key": "migrate_q1_to_q2_20", "name": "Dividend migration Q1 to Q2 20 pts", "bucket_changes": [0, 0, -20, 20]}
+    ],
+    "residual_basis": [
+      {"key": "parallel_40_up", "name": "Residual basis +[40,40,40,40] pts", "vector": [40, 40, 40, 40]},
+      {"key": "parallel_40_down", "name": "Residual basis -[40,40,40,40] pts", "vector": [-40, -40, -40, -40]},
+      {"key": "small_200_up", "name": "Residual basis +[20,40,60,100] pts", "vector": [20, 40, 60, 100]},
+      {"key": "small_200_down", "name": "Residual basis -[20,40,60,100] pts", "vector": [-20, -40, -60, -100]},
+      {"key": "front_imbalance", "name": "Residual basis front imbalance [-100,-50,0,0] pts", "vector": [-100, -50, 0, 0]},
+      {"key": "back_imbalance", "name": "Residual basis back imbalance [0,0,-50,-100] pts", "vector": [0, 0, -50, -100]},
+      {"key": "twist_up", "name": "Residual basis twist +[60,20,-20,-60] pts", "vector": [60, 20, -20, -60]},
+      {"key": "twist_down", "name": "Residual basis twist -[60,20,-20,-60] pts", "vector": [-60, -20, 20, 60]},
+      {"key": "mid_up", "name": "Residual basis mid +[0,60,60,0] pts", "vector": [0, 60, 60, 0]},
+      {"key": "mid_down", "name": "Residual basis mid -[0,60,60,0] pts", "vector": [0, -60, -60, 0]}
+    ],
+    "convergence": [
+      {"key": "M1_f_to_s", "name": "Independent M1 futures-to-spot convergence", "tenors": ["M1"]}
+    ],
+    "joint": [
+      {
+        "key": "funding_crisis",
+        "name": "Joint: funding crisis",
+        "channel": "fundamental",
+        "spot_pct": [-5, -5, -5, -5],
+        "financing_bp": [300, 250, 150, 100],
+        "short_adjust_bp": [300, 300, 300, 300],
+        "dividend_change_pct": -10,
+        "residual_points": [-20, -30, -40, -50],
+        "margin_rate_multiplier": 1.5,
+        "liquidation_days": 5,
+        "requires": ["financing_curve", "short_adjustment", "dividend_buckets", "residual_basis"]
+      },
+      {
+        "key": "market_crash",
+        "name": "Joint: equity market crash",
+        "channel": "fundamental",
+        "spot_pct": [-15, -15, -15, -15],
+        "financing_bp": [-50, -50, -50, -50],
+        "short_adjust_bp": [200, 200, 200, 200],
+        "dividend_change_pct": -30,
+        "residual_points": [-30, -50, -70, -100],
+        "margin_rate_multiplier": 1.3,
+        "liquidation_days": 4,
+        "requires": ["financing_curve", "short_adjustment", "dividend_buckets", "residual_basis"]
+      },
+      {
+        "key": "hedge_crowding",
+        "name": "Joint: hedge crowding",
+        "channel": "fundamental",
+        "spot_pct": [-10, -10, -10, -10],
+        "financing_bp": [0, 0, 0, 0],
+        "short_adjust_bp": [300, 300, 300, 300],
+        "dividend_change_pct": -10,
+        "residual_points": [0, 0, -50, -100],
+        "margin_rate_multiplier": 1.4,
+        "liquidation_days": 4,
+        "requires": ["short_adjustment", "dividend_buckets", "residual_basis"]
+      },
+      {
+        "key": "short_squeeze",
+        "name": "Joint: short squeeze",
+        "channel": "fundamental",
+        "spot_pct": [15, 15, 15, 15],
+        "financing_bp": [50, 50, 50, 50],
+        "short_adjust_bp": [800, 800, 800, 800],
+        "dividend_change_pct": 0,
+        "residual_points": [80, 40, 0, 0],
+        "margin_rate_multiplier": 1.5,
+        "liquidation_days": 3,
+        "requires": ["financing_curve", "short_adjustment", "residual_basis"],
+        "note": "Borrow is raised by 800 bp under this tool's sign convention; near residual basis is set to +80 points."
+      },
+      {
+        "key": "dividend_revision",
+        "name": "Joint: dividend revision and date migration",
+        "channel": "fundamental",
+        "spot_pct": [-5, -5, -5, -5],
+        "financing_bp": [-50, -50, -50, -50],
+        "short_adjust_bp": [0, 0, 0, 0],
+        "dividend_change_pct": -50,
+        "dividend_bucket_changes": [0, 0, -15, 15],
+        "residual_points": [0, 0, -30, -50],
+        "margin_rate_multiplier": 1.0,
+        "liquidation_days": 3,
+        "requires": ["financing_curve", "dividend_buckets", "residual_basis"]
+      },
+      {
+        "key": "settlement_up",
+        "name": "Joint: settlement disruption, spot +3% and near-leg gap up",
+        "channel": "direct",
+        "spot_pct": [3, 3, 3, 3],
+        "direct_tenor_points": [60, -20, 0, 0],
+        "scale_by_spot": true,
+        "margin_rate_multiplier": 1.3,
+        "liquidation_days": 5,
+        "requires": ["intraday_execution"]
+      },
+      {
+        "key": "settlement_down",
+        "name": "Joint: settlement disruption, spot -3% and near-leg gap down",
+        "channel": "direct",
+        "spot_pct": [-3, -3, -3, -3],
+        "direct_tenor_points": [-60, 20, 0, 0],
+        "scale_by_spot": true,
+        "margin_rate_multiplier": 1.3,
+        "liquidation_days": 5,
+        "requires": ["intraday_execution"]
+      },
+      {
+        "key": "roll_missed_leg",
+        "name": "Joint: roll crowding with one unfilled leg",
+        "channel": "direct",
+        "spot_pct": [0, 0, 0, 0],
+        "direct_tenor_points": [80, -80, 0, 0],
+        "scale_by_spot": true,
+        "margin_rate_multiplier": 1.2,
+        "liquidation_days": 4,
+        "requires": ["roll_execution", "intraday_execution"],
+        "unfilled_leg": "M2 hedge leg assumed not executed; reported separately from market MTM"
+      },
+      {
+        "key": "margin_liquidity",
+        "name": "Joint: margin increase and liquidity drought",
+        "channel": "curve",
+        "spot_pct": [-8, -8, -8, -8],
+        "basis_level_pct": [-2, -2, -2, -2],
+        "term_curve_pct": [0, 0, -4, -8],
+        "margin_rate_multiplier": 1.8,
+        "liquidation_days": 5,
+        "requires": ["margin_data", "liquidity_data"]
+      }
+    ]
+  },
+  "manual_scenarios": [],
+  "historical": {
+    "node_days": [30, 60, 90, 180, 270],
+    "node_labels": ["1M", "2M", "3M", "6M", "9M"],
+    "interpolation": "linear",
+    "extrapolation": "flat",
+    "default_windows": [1, 5, 10],
+    "extrapolation_sensitivity": ["none", "flat", "nearest"],
+    "events": [
+      {"key": "2015_vol", "name": "2015 abnormal volatility", "start": "2015-06-15", "end": "2015-09-30"},
+      {"key": "2016_circuit_breaker", "name": "2016 circuit breaker", "start": "2016-01-04", "end": "2016-01-29"},
+      {"key": "2020_covid", "name": "2020 COVID crash", "start": "2020-02-03", "end": "2020-03-31"},
+      {"key": "2022_selloff", "name": "2022 selloff", "start": "2022-01-04", "end": "2022-04-29"},
+      {"key": "2024_microcap", "name": "2024 early-year microcap stress", "start": "2024-01-02", "end": "2024-02-28"}
+    ],
+    "data_policy": "Joint windows only. Freeze current DTE, positions and FX; no square-root scaling, no cross-expiry P&L, no interpolation across missing necessary nodes."
+  },
+  "sizing": {
+    "candidate_scan_limit": 400,
+    "max_packs_hard_cap": 1000000,
+    "default_spot_unit": "one hedge-contract base notional",
+    "constraints_note": "Margin, concentration, Delta and ADV constraints are only applied when numeric limits are supplied."
+  }
+}

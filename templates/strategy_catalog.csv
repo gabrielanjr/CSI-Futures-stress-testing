@@ -1,0 +1,270 @@
+﻿id,name,family,weighting,sizing_basis,needs_history,custom,legs
+single_IF_M1_long,Single IF M1 long,single,,gross,,,1
+single_IF_M1_short,Single IF M1 short,single,,gross,,,1
+calendar_IF_M1_M2_long,"IF M1/M2 calendar, long front",calendar,,gross,,,2
+calendar_IF_M1_M2_short,"IF M1/M2 calendar, short front",calendar,,gross,,,2
+cross_index_IF_IC_M1,Cross-index IF/IC M1 fixed ratio,cross_index,,gross,,,2
+dollar_neutral_IF_IC_M1,Cross-index IF/IC M1 equal-USD-notional,dollar_neutral,,gross,,,2
+butterfly_IF_M1_M2_Q1,IF M1/M2/Q1 long butterfly,butterfly,,gross,,,3
+spot_long_hedge_IF_M1,"Long IF spot, short IF M1 hedge (Delta Bias runtime)",spot_hedge,,spot,,,2
+delta_neutral_spot_hedge_IF_M1,Delta-neutral long IF spot / short IF M1,delta_neutral,,spot,,,2
+spot_cross_hedge_IF_IC_M1,"Long IF spot, short IC M1 proxy hedge",spot_hedge_cross,,spot,,,2
+roll_IF_M1_M2,Roll IF M1 to M2 (old close / target open),roll,,gross,,,2
+dividend_calendar_IF_M1_Q1,IF M1/Q1 dividend calendar,dividend_calendar,,gross,,,2
+custom_16_leg,Custom 16-leg futures portfolio,custom,,gross,,,0
+custom_spot_futures,Custom spot plus futures portfolio,custom,,spot,,,0
+single_IH_M1_long,IH M1 single long,single,,gross,,,1
+single_IH_M1_short,IH M1 single short,single,,gross,,,1
+single_IH_M2_long,IH M2 single long,single,,gross,,,1
+single_IH_M2_short,IH M2 single short,single,,gross,,,1
+single_IH_Q1_long,IH Q1 single long,single,,gross,,,1
+single_IH_Q1_short,IH Q1 single short,single,,gross,,,1
+single_IH_Q2_long,IH Q2 single long,single,,gross,,,1
+single_IH_Q2_short,IH Q2 single short,single,,gross,,,1
+single_IF_M2_long,IF M2 single long,single,,gross,,,1
+single_IF_M2_short,IF M2 single short,single,,gross,,,1
+single_IF_Q1_long,IF Q1 single long,single,,gross,,,1
+single_IF_Q1_short,IF Q1 single short,single,,gross,,,1
+single_IF_Q2_long,IF Q2 single long,single,,gross,,,1
+single_IF_Q2_short,IF Q2 single short,single,,gross,,,1
+single_IC_M1_long,IC M1 single long,single,,gross,,,1
+single_IC_M1_short,IC M1 single short,single,,gross,,,1
+single_IC_M2_long,IC M2 single long,single,,gross,,,1
+single_IC_M2_short,IC M2 single short,single,,gross,,,1
+single_IC_Q1_long,IC Q1 single long,single,,gross,,,1
+single_IC_Q1_short,IC Q1 single short,single,,gross,,,1
+single_IC_Q2_long,IC Q2 single long,single,,gross,,,1
+single_IC_Q2_short,IC Q2 single short,single,,gross,,,1
+single_IM_M1_long,IM M1 single long,single,,gross,,,1
+single_IM_M1_short,IM M1 single short,single,,gross,,,1
+single_IM_M2_long,IM M2 single long,single,,gross,,,1
+single_IM_M2_short,IM M2 single short,single,,gross,,,1
+single_IM_Q1_long,IM Q1 single long,single,,gross,,,1
+single_IM_Q1_short,IM Q1 single short,single,,gross,,,1
+single_IM_Q2_long,IM Q2 single long,single,,gross,,,1
+single_IM_Q2_short,IM Q2 single short,single,,gross,,,1
+calendar_IH_M1_M2_long,"IH M1/M2 calendar, long front",calendar,,gross,,,2
+calendar_IH_M1_M2_short,"IH M1/M2 calendar, short back",calendar,,gross,,,2
+calendar_IH_M1_Q1_long,"IH M1/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IH_M1_Q1_short,"IH M1/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IH_M1_Q2_long,"IH M1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IH_M1_Q2_short,"IH M1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IH_M2_Q1_long,"IH M2/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IH_M2_Q1_short,"IH M2/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IH_M2_Q2_long,"IH M2/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IH_M2_Q2_short,"IH M2/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IH_Q1_Q2_long,"IH Q1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IH_Q1_Q2_short,"IH Q1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IF_M1_Q1_long,"IF M1/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IF_M1_Q1_short,"IF M1/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IF_M1_Q2_long,"IF M1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IF_M1_Q2_short,"IF M1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IF_M2_Q1_long,"IF M2/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IF_M2_Q1_short,"IF M2/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IF_M2_Q2_long,"IF M2/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IF_M2_Q2_short,"IF M2/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IF_Q1_Q2_long,"IF Q1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IF_Q1_Q2_short,"IF Q1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IC_M1_M2_long,"IC M1/M2 calendar, long front",calendar,,gross,,,2
+calendar_IC_M1_M2_short,"IC M1/M2 calendar, short back",calendar,,gross,,,2
+calendar_IC_M1_Q1_long,"IC M1/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IC_M1_Q1_short,"IC M1/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IC_M1_Q2_long,"IC M1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IC_M1_Q2_short,"IC M1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IC_M2_Q1_long,"IC M2/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IC_M2_Q1_short,"IC M2/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IC_M2_Q2_long,"IC M2/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IC_M2_Q2_short,"IC M2/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IC_Q1_Q2_long,"IC Q1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IC_Q1_Q2_short,"IC Q1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IM_M1_M2_long,"IM M1/M2 calendar, long front",calendar,,gross,,,2
+calendar_IM_M1_M2_short,"IM M1/M2 calendar, short back",calendar,,gross,,,2
+calendar_IM_M1_Q1_long,"IM M1/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IM_M1_Q1_short,"IM M1/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IM_M1_Q2_long,"IM M1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IM_M1_Q2_short,"IM M1/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IM_M2_Q1_long,"IM M2/Q1 calendar, long front",calendar,,gross,,,2
+calendar_IM_M2_Q1_short,"IM M2/Q1 calendar, short back",calendar,,gross,,,2
+calendar_IM_M2_Q2_long,"IM M2/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IM_M2_Q2_short,"IM M2/Q2 calendar, short back",calendar,,gross,,,2
+calendar_IM_Q1_Q2_long,"IM Q1/Q2 calendar, long front",calendar,,gross,,,2
+calendar_IM_Q1_Q2_short,"IM Q1/Q2 calendar, short back",calendar,,gross,,,2
+cross_IH_IF_M1_long,"IH/IF M1 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IF_M1_short,"IH/IF M1 cross-index, long IF",cross_index,,gross,,,2
+cross_IH_IF_M2_long,"IH/IF M2 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IF_M2_short,"IH/IF M2 cross-index, long IF",cross_index,,gross,,,2
+cross_IH_IF_Q1_long,"IH/IF Q1 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IF_Q1_short,"IH/IF Q1 cross-index, long IF",cross_index,,gross,,,2
+cross_IH_IF_Q2_long,"IH/IF Q2 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IF_Q2_short,"IH/IF Q2 cross-index, long IF",cross_index,,gross,,,2
+cross_IH_IC_M1_long,"IH/IC M1 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IC_M1_short,"IH/IC M1 cross-index, long IC",cross_index,,gross,,,2
+cross_IH_IC_M2_long,"IH/IC M2 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IC_M2_short,"IH/IC M2 cross-index, long IC",cross_index,,gross,,,2
+cross_IH_IC_Q1_long,"IH/IC Q1 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IC_Q1_short,"IH/IC Q1 cross-index, long IC",cross_index,,gross,,,2
+cross_IH_IC_Q2_long,"IH/IC Q2 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IC_Q2_short,"IH/IC Q2 cross-index, long IC",cross_index,,gross,,,2
+cross_IH_IM_M1_long,"IH/IM M1 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IM_M1_short,"IH/IM M1 cross-index, long IM",cross_index,,gross,,,2
+cross_IH_IM_M2_long,"IH/IM M2 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IM_M2_short,"IH/IM M2 cross-index, long IM",cross_index,,gross,,,2
+cross_IH_IM_Q1_long,"IH/IM Q1 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IM_Q1_short,"IH/IM Q1 cross-index, long IM",cross_index,,gross,,,2
+cross_IH_IM_Q2_long,"IH/IM Q2 cross-index, long IH",cross_index,,gross,,,2
+cross_IH_IM_Q2_short,"IH/IM Q2 cross-index, long IM",cross_index,,gross,,,2
+cross_IF_IC_M1_long,"IF/IC M1 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IC_M1_short,"IF/IC M1 cross-index, long IC",cross_index,,gross,,,2
+cross_IF_IC_M2_long,"IF/IC M2 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IC_M2_short,"IF/IC M2 cross-index, long IC",cross_index,,gross,,,2
+cross_IF_IC_Q1_long,"IF/IC Q1 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IC_Q1_short,"IF/IC Q1 cross-index, long IC",cross_index,,gross,,,2
+cross_IF_IC_Q2_long,"IF/IC Q2 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IC_Q2_short,"IF/IC Q2 cross-index, long IC",cross_index,,gross,,,2
+cross_IF_IM_M1_long,"IF/IM M1 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IM_M1_short,"IF/IM M1 cross-index, long IM",cross_index,,gross,,,2
+cross_IF_IM_M2_long,"IF/IM M2 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IM_M2_short,"IF/IM M2 cross-index, long IM",cross_index,,gross,,,2
+cross_IF_IM_Q1_long,"IF/IM Q1 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IM_Q1_short,"IF/IM Q1 cross-index, long IM",cross_index,,gross,,,2
+cross_IF_IM_Q2_long,"IF/IM Q2 cross-index, long IF",cross_index,,gross,,,2
+cross_IF_IM_Q2_short,"IF/IM Q2 cross-index, long IM",cross_index,,gross,,,2
+cross_IC_IM_M1_long,"IC/IM M1 cross-index, long IC",cross_index,,gross,,,2
+cross_IC_IM_M1_short,"IC/IM M1 cross-index, long IM",cross_index,,gross,,,2
+cross_IC_IM_M2_long,"IC/IM M2 cross-index, long IC",cross_index,,gross,,,2
+cross_IC_IM_M2_short,"IC/IM M2 cross-index, long IM",cross_index,,gross,,,2
+cross_IC_IM_Q1_long,"IC/IM Q1 cross-index, long IC",cross_index,,gross,,,2
+cross_IC_IM_Q1_short,"IC/IM Q1 cross-index, long IM",cross_index,,gross,,,2
+cross_IC_IM_Q2_long,"IC/IM Q2 cross-index, long IC",cross_index,,gross,,,2
+cross_IC_IM_Q2_short,"IC/IM Q2 cross-index, long IM",cross_index,,gross,,,2
+cross_IHM1_IFM2_long,IH M1 / IF M2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM1_IFM2_short,IH M1 / IF M2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM1_IFQ1_long,IH M1 / IF Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM1_IFQ1_short,IH M1 / IF Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM1_IFQ2_long,IH M1 / IF Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM1_IFQ2_short,IH M1 / IF Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM2_IFQ1_long,IH M2 / IF Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM2_IFQ1_short,IH M2 / IF Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM2_IFQ2_long,IH M2 / IF Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHM2_IFQ2_short,IH M2 / IF Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHQ1_IFQ2_long,IH Q1 / IF Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IHQ1_IFQ2_short,IH Q1 / IF Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM1_ICM2_long,IF M1 / IC M2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM1_ICM2_short,IF M1 / IC M2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM1_ICQ1_long,IF M1 / IC Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM1_ICQ1_short,IF M1 / IC Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM1_ICQ2_long,IF M1 / IC Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM1_ICQ2_short,IF M1 / IC Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM2_ICQ1_long,IF M2 / IC Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM2_ICQ1_short,IF M2 / IC Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM2_ICQ2_long,IF M2 / IC Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFM2_ICQ2_short,IF M2 / IC Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFQ1_ICQ2_long,IF Q1 / IC Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_IFQ1_ICQ2_short,IF Q1 / IC Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM1_IMM2_long,IC M1 / IM M2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM1_IMM2_short,IC M1 / IM M2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM1_IMQ1_long,IC M1 / IM Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM1_IMQ1_short,IC M1 / IM Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM1_IMQ2_long,IC M1 / IM Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM1_IMQ2_short,IC M1 / IM Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM2_IMQ1_long,IC M2 / IM Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM2_IMQ1_short,IC M2 / IM Q1 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM2_IMQ2_long,IC M2 / IM Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICM2_IMQ2_short,IC M2 / IM Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICQ1_IMQ2_long,IC Q1 / IM Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+cross_ICQ1_IMQ2_short,IC Q1 / IM Q2 cross-index cross-tenor,cross_index_cross_tenor,,gross,,,2
+butterfly_IH_M1_M2_Q1_long,IH M1/M2/Q1 long butterfly,butterfly,,gross,,,3
+butterfly_IH_M1_M2_Q1_short,IH M1/M2/Q1 short butterfly,butterfly,,gross,,,3
+butterfly_IH_M1_M2_Q2_long,IH M1/M2/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IH_M1_M2_Q2_short,IH M1/M2/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IH_M1_Q1_Q2_long,IH M1/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IH_M1_Q1_Q2_short,IH M1/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IH_M2_Q1_Q2_long,IH M2/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IH_M2_Q1_Q2_short,IH M2/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IF_M1_M2_Q1_long,IF M1/M2/Q1 long butterfly,butterfly,,gross,,,3
+butterfly_IF_M1_M2_Q1_short,IF M1/M2/Q1 short butterfly,butterfly,,gross,,,3
+butterfly_IF_M1_M2_Q2_long,IF M1/M2/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IF_M1_M2_Q2_short,IF M1/M2/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IF_M1_Q1_Q2_long,IF M1/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IF_M1_Q1_Q2_short,IF M1/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IF_M2_Q1_Q2_long,IF M2/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IF_M2_Q1_Q2_short,IF M2/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IC_M1_M2_Q1_long,IC M1/M2/Q1 long butterfly,butterfly,,gross,,,3
+butterfly_IC_M1_M2_Q1_short,IC M1/M2/Q1 short butterfly,butterfly,,gross,,,3
+butterfly_IC_M1_M2_Q2_long,IC M1/M2/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IC_M1_M2_Q2_short,IC M1/M2/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IC_M1_Q1_Q2_long,IC M1/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IC_M1_Q1_Q2_short,IC M1/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IC_M2_Q1_Q2_long,IC M2/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IC_M2_Q1_Q2_short,IC M2/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IM_M1_M2_Q1_long,IM M1/M2/Q1 long butterfly,butterfly,,gross,,,3
+butterfly_IM_M1_M2_Q1_short,IM M1/M2/Q1 short butterfly,butterfly,,gross,,,3
+butterfly_IM_M1_M2_Q2_long,IM M1/M2/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IM_M1_M2_Q2_short,IM M1/M2/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IM_M1_Q1_Q2_long,IM M1/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IM_M1_Q1_Q2_short,IM M1/Q1/Q2 short butterfly,butterfly,,gross,,,3
+butterfly_IM_M2_Q1_Q2_long,IM M2/Q1/Q2 long butterfly,butterfly,,gross,,,3
+butterfly_IM_M2_Q1_Q2_short,IM M2/Q1/Q2 short butterfly,butterfly,,gross,,,3
+roll_IH_M1_M2_long,Roll IH M1 to M2 (long),roll,,gross,,,2
+roll_IH_M1_M2_short,Roll IH M1 to M2 (short),roll,,gross,,,2
+roll_IH_M2_Q1_long,Roll IH M2 to Q1 (long),roll,,gross,,,2
+roll_IH_M2_Q1_short,Roll IH M2 to Q1 (short),roll,,gross,,,2
+roll_IH_Q1_Q2_long,Roll IH Q1 to Q2 (long),roll,,gross,,,2
+roll_IH_Q1_Q2_short,Roll IH Q1 to Q2 (short),roll,,gross,,,2
+roll_IF_M1_M2_long,Roll IF M1 to M2 (long),roll,,gross,,,2
+roll_IF_M1_M2_short,Roll IF M1 to M2 (short),roll,,gross,,,2
+roll_IF_M2_Q1_long,Roll IF M2 to Q1 (long),roll,,gross,,,2
+roll_IF_M2_Q1_short,Roll IF M2 to Q1 (short),roll,,gross,,,2
+roll_IF_Q1_Q2_long,Roll IF Q1 to Q2 (long),roll,,gross,,,2
+roll_IF_Q1_Q2_short,Roll IF Q1 to Q2 (short),roll,,gross,,,2
+roll_IC_M1_M2_long,Roll IC M1 to M2 (long),roll,,gross,,,2
+roll_IC_M1_M2_short,Roll IC M1 to M2 (short),roll,,gross,,,2
+roll_IC_M2_Q1_long,Roll IC M2 to Q1 (long),roll,,gross,,,2
+roll_IC_M2_Q1_short,Roll IC M2 to Q1 (short),roll,,gross,,,2
+roll_IC_Q1_Q2_long,Roll IC Q1 to Q2 (long),roll,,gross,,,2
+roll_IC_Q1_Q2_short,Roll IC Q1 to Q2 (short),roll,,gross,,,2
+roll_IM_M1_M2_long,Roll IM M1 to M2 (long),roll,,gross,,,2
+roll_IM_M1_M2_short,Roll IM M1 to M2 (short),roll,,gross,,,2
+roll_IM_M2_Q1_long,Roll IM M2 to Q1 (long),roll,,gross,,,2
+roll_IM_M2_Q1_short,Roll IM M2 to Q1 (short),roll,,gross,,,2
+roll_IM_Q1_Q2_long,Roll IM Q1 to Q2 (long),roll,,gross,,,2
+roll_IM_Q1_Q2_short,Roll IM Q1 to Q2 (short),roll,,gross,,,2
+spot_IH_fut_IH_M1,Long IH spot / short IH M1 hedge,spot_hedge,,spot,,,2
+spot_IH_fut_IH_Q1,Long IH spot / short IH Q1 hedge,spot_hedge,,spot,,,2
+spot_IH_fut_IF_M1,Long IH spot / short IF M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IH_fut_IF_Q1,Long IH spot / short IF Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IH_fut_IC_M1,Long IH spot / short IC M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IH_fut_IC_Q1,Long IH spot / short IC Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IH_fut_IM_M1,Long IH spot / short IM M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IH_fut_IM_Q1,Long IH spot / short IM Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IF_fut_IH_M1,Long IF spot / short IH M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IF_fut_IH_Q1,Long IF spot / short IH Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IF_fut_IF_M1,Long IF spot / short IF M1 hedge,spot_hedge,,spot,,,2
+spot_IF_fut_IF_Q1,Long IF spot / short IF Q1 hedge,spot_hedge,,spot,,,2
+spot_IF_fut_IC_M1,Long IF spot / short IC M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IF_fut_IC_Q1,Long IF spot / short IC Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IF_fut_IM_M1,Long IF spot / short IM M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IF_fut_IM_Q1,Long IF spot / short IM Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IC_fut_IH_M1,Long IC spot / short IH M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IC_fut_IH_Q1,Long IC spot / short IH Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IC_fut_IF_M1,Long IC spot / short IF M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IC_fut_IF_Q1,Long IC spot / short IF Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IC_fut_IC_M1,Long IC spot / short IC M1 hedge,spot_hedge,,spot,,,2
+spot_IC_fut_IC_Q1,Long IC spot / short IC Q1 hedge,spot_hedge,,spot,,,2
+spot_IC_fut_IM_M1,Long IC spot / short IM M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IC_fut_IM_Q1,Long IC spot / short IM Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IH_M1,Long IM spot / short IH M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IH_Q1,Long IM spot / short IH Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IF_M1,Long IM spot / short IF M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IF_Q1,Long IM spot / short IF Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IC_M1,Long IM spot / short IC M1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IC_Q1,Long IM spot / short IC Q1 hedge (proxy),spot_hedge_cross,,spot,,,2
+spot_IM_fut_IM_M1,Long IM spot / short IM M1 hedge,spot_hedge,,spot,,,2
+spot_IM_fut_IM_Q1,Long IM spot / short IM Q1 hedge,spot_hedge,,spot,,,2
+dollar_neutral_IH_IF_M1,IH/IF M1 equal-USD-notional,dollar_neutral,,gross,,,2
+dollar_neutral_IH_IF_Q1,IH/IF Q1 equal-USD-notional,dollar_neutral,,gross,,,2
+dollar_neutral_IF_IC_Q1,IF/IC Q1 equal-USD-notional,dollar_neutral,,gross,,,2
+dollar_neutral_IC_IM_M1,IC/IM M1 equal-USD-notional,dollar_neutral,,gross,,,2
+dollar_neutral_IC_IM_Q1,IC/IM Q1 equal-USD-notional,dollar_neutral,,gross,,,2
+dollar_neutral_IH_IM_M1,IH/IM M1 equal-USD-notional,dollar_neutral,,gross,,,2
+dollar_neutral_IH_IM_Q1,IH/IM Q1 equal-USD-notional,dollar_neutral,,gross,,,2

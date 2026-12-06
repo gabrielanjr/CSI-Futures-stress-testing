@@ -1,0 +1,4 @@
+kind,index,tenor,quantity,notional_cny,beta,role
+future,IF,M1,-100,,,short_hedge
+future,IF,Q1,100,,,long_hedge
+spot,IF,,,10000000,1.0,spot_long

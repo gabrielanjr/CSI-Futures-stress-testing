@@ -1,0 +1,233 @@
+{
+  "schema_version": "1.0",
+  "defaults": {
+    "delta_bias_pct": 0.0,
+    "delta_bias_mode": "percent_of_spot_abs_notional",
+    "spot_unit": "one hedge-contract base notional",
+    "pack_notional_usd": 1000000.0,
+    "integer_ratio": true,
+    "sizing_basis": "gross",
+    "allow_runtime_delta_bias": true
+  },
+  "templates": [
+    {
+      "id": "single_IF_M1_long",
+      "name": "Single IF M1 long",
+      "family": "single",
+      "description": "One long IF front-month futures contract per pack.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "long", "ratio": 1, "role": "outright"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "single_IF_M1_short",
+      "name": "Single IF M1 short",
+      "family": "single",
+      "description": "One short IF front-month futures contract per pack.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "short", "ratio": 1, "role": "outright"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "calendar_IF_M1_M2_long",
+      "name": "IF M1/M2 calendar, long front",
+      "family": "calendar",
+      "description": "Long M1, short M2, fixed 1:1 ratio.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "long", "ratio": 1, "role": "front"},
+        {"kind": "futures", "index": "IF", "tenor": "M2", "side": "short", "ratio": 1, "role": "back"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "calendar_IF_M1_M2_short",
+      "name": "IF M1/M2 calendar, short front",
+      "family": "calendar",
+      "description": "Short M1, long M2, fixed 1:1 ratio.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "short", "ratio": 1, "role": "front"},
+        {"kind": "futures", "index": "IF", "tenor": "M2", "side": "long", "ratio": 1, "role": "back"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "cross_index_IF_IC_M1",
+      "name": "Cross-index IF/IC M1 fixed ratio",
+      "family": "cross_index",
+      "description": "Long IF M1, short IC M1 at one contract each. This is a fixed ratio, not dollar or Delta neutral.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "long", "ratio": 1, "role": "large"},
+        {"kind": "futures", "index": "IC", "tenor": "M1", "side": "short", "ratio": 1, "role": "small"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "dollar_neutral_IF_IC_M1",
+      "name": "Cross-index IF/IC M1 equal-USD-notional",
+      "family": "dollar_neutral",
+      "description": "Target equal USD notional per leg; integer lots are rounded and the residual mismatch is reported.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "long", "ratio": 1, "role": "large"},
+        {"kind": "futures", "index": "IC", "tenor": "M1", "side": "short", "ratio": 1, "role": "small"}
+      ],
+      "weighting": "equal_notional",
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "butterfly_IF_M1_M2_Q1",
+      "name": "IF M1/M2/Q1 long butterfly",
+      "family": "butterfly",
+      "description": "Long wings and short two belly contracts: +1 / -2 / +1.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "long", "ratio": 1, "role": "wing_front"},
+        {"kind": "futures", "index": "IF", "tenor": "M2", "side": "short", "ratio": 2, "role": "belly"},
+        {"kind": "futures", "index": "IF", "tenor": "Q1", "side": "long", "ratio": 1, "role": "wing_back"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "spot_long_hedge_IF_M1",
+      "name": "Long IF spot, short IF M1 hedge (Delta Bias runtime)",
+      "family": "spot_hedge",
+      "description": "Long spot leg plus short futures. Delta Bias is read at run time; default 0 means fully hedged on a one-Delta basis.",
+      "legs": [
+        {"kind": "spot", "index": "IF", "side": "long", "ratio": 1, "role": "spot"},
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "short", "ratio": 1, "role": "hedge", "delta_hedge": true}
+      ],
+      "weighting": "spot_delta_bias",
+      "sizing_basis": "spot",
+      "requires_history": false,
+      "delta_bias_source": "runtime"
+    },
+    {
+      "id": "delta_neutral_spot_hedge_IF_M1",
+      "name": "Delta-neutral long IF spot / short IF M1",
+      "family": "delta_neutral",
+      "description": "Fully hedged Delta template. Delta Bias is fixed at 0%; runtime Delta Bias is not applied.",
+      "legs": [
+        {"kind": "spot", "index": "IF", "side": "long", "ratio": 1, "role": "spot"},
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "short", "ratio": 1, "role": "hedge", "delta_hedge": true}
+      ],
+      "weighting": "spot_delta_bias",
+      "sizing_basis": "spot",
+      "delta_bias_pct": 0.0,
+      "delta_bias_source": "fixed",
+      "requires_history": false
+    },
+    {
+      "id": "spot_cross_hedge_IF_IC_M1",
+      "name": "Long IF spot, short IC M1 proxy hedge",
+      "family": "spot_hedge_cross",
+      "description": "Cross-index proxy hedge; index exposure or beta is required for a true Delta match. The tool marks it as a proxy.",
+      "legs": [
+        {"kind": "spot", "index": "IF", "side": "long", "ratio": 1, "role": "spot"},
+        {"kind": "futures", "index": "IC", "tenor": "M1", "side": "short", "ratio": 1, "role": "hedge", "delta_hedge": true}
+      ],
+      "weighting": "spot_delta_bias",
+      "sizing_basis": "spot",
+      "proxy": true,
+      "requires_history": false
+    },
+    {
+      "id": "roll_IF_M1_M2",
+      "name": "Roll IF M1 to M2 (old close / target open)",
+      "family": "roll",
+      "description": "Execution roll: sell old M1 and buy target M2. The roll quote difference is marked to market, not booked as realized P&L.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "short", "ratio": 1, "role": "old_leg"},
+        {"kind": "futures", "index": "IF", "tenor": "M2", "side": "long", "ratio": 1, "role": "target_leg"}
+      ],
+      "sizing_basis": "gross",
+      "roll_meta": {"old_tenor": "M1", "target_tenor": "M2", "intermediate_tenor": "M2", "realized_pnl": false},
+      "requires_history": true
+    },
+    {
+      "id": "dividend_calendar_IF_M1_Q1",
+      "name": "IF M1/Q1 dividend calendar",
+      "family": "dividend_calendar",
+      "description": "Dividend-sensitive calendar spread; requires a dividend bucket view rather than only a single total basis curve.",
+      "legs": [
+        {"kind": "futures", "index": "IF", "tenor": "M1", "side": "long", "ratio": 1, "role": "near"},
+        {"kind": "futures", "index": "IF", "tenor": "Q1", "side": "short", "ratio": 1, "role": "far"}
+      ],
+      "sizing_basis": "gross",
+      "requires_history": false
+    },
+    {
+      "id": "custom_16_leg",
+      "name": "Custom 16-leg futures portfolio",
+      "family": "custom",
+      "description": "Placeholder. Supply a portfolio JSON with a legs array; quantity is signed and exact.",
+      "legs": [],
+      "sizing_basis": "gross",
+      "requires_history": false,
+      "custom": true
+    },
+    {
+      "id": "custom_spot_futures",
+      "name": "Custom spot plus futures portfolio",
+      "family": "custom",
+      "description": "Placeholder. Supply a portfolio JSON with spot and futures legs.",
+      "legs": [],
+      "sizing_basis": "spot",
+      "requires_history": false,
+      "custom": true
+    }
+  ],
+  "generated": {
+    "calendars": {
+      "enabled": true,
+      "pairs": [["M1", "M2"], ["M1", "Q1"], ["M1", "Q2"], ["M2", "Q1"], ["M2", "Q2"], ["Q1", "Q2"]],
+      "directions": [["long", "short"], ["short", "long"]],
+      "tag": "calendar"
+    },
+    "cross_index_same_tenor": {
+      "enabled": true,
+      "index_pairs": [["IH", "IF"], ["IH", "IC"], ["IH", "IM"], ["IF", "IC"], ["IF", "IM"], ["IC", "IM"]],
+      "directions": [["long", "short"], ["short", "long"]],
+      "tag": "cross_index"
+    },
+    "cross_index_cross_tenor": {
+      "enabled": true,
+      "index_pairs": [["IH", "IF"], ["IF", "IC"], ["IC", "IM"]],
+      "tenor_pairs": [["M1", "M2"], ["M1", "Q1"], ["M1", "Q2"], ["M2", "Q1"], ["M2", "Q2"], ["Q1", "Q2"]],
+      "directions": [["long", "short"], ["short", "long"]],
+      "tag": "cross_index_cross_tenor"
+    },
+    "butterflies": {
+      "enabled": true,
+      "triples": [["M1", "M2", "Q1"], ["M1", "M2", "Q2"], ["M1", "Q1", "Q2"], ["M2", "Q1", "Q2"]],
+      "directions": ["long_butterfly", "short_butterfly"],
+      "tag": "butterfly"
+    },
+    "rolls": {
+      "enabled": true,
+      "pairs": [["M1", "M2"], ["M2", "Q1"], ["Q1", "Q2"]],
+      "directions": ["roll_long", "roll_short"],
+      "tag": "roll"
+    },
+    "spot_hedges": {
+      "enabled": true,
+      "spot_indices": ["IH", "IF", "IC", "IM"],
+      "futures_indices": ["IH", "IF", "IC", "IM"],
+      "tenors": ["M1", "Q1"],
+      "direction": "spot_long_fut_short",
+      "tag": "spot_hedge"
+    },
+    "dollar_neutral_pairs": {
+      "enabled": true,
+      "index_pairs": [["IH", "IF"], ["IF", "IC"], ["IC", "IM"], ["IH", "IM"]],
+      "tenors": ["M1", "Q1"],
+      "tag": "dollar_neutral"
+    }
+  }
+}

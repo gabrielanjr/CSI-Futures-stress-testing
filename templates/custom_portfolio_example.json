@@ -1,0 +1,26 @@
+{
+  "name": "Custom IF calendar plus spot",
+  "pack_notional_usd": 1000000.0,
+  "legs": [
+    {
+      "kind": "future",
+      "index": "IF",
+      "tenor": "M1",
+      "quantity": -100,
+      "role": "short_hedge"
+    },
+    {
+      "kind": "future",
+      "index": "IF",
+      "tenor": "Q1",
+      "quantity": 100,
+      "role": "long_hedge"
+    },
+    {
+      "kind": "spot",
+      "index": "IF",
+      "notional_cny": 10000000,
+      "role": "spot_long"
+    }
+  ]
+}

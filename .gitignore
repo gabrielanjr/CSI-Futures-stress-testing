@@ -1,0 +1,24 @@
+# Python generated files
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments and caches
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Generated run artifacts
+outputs/
+*.log
+
+# Generated source bundle (rebuild with PowerShell if needed)
+python_source_bundle.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

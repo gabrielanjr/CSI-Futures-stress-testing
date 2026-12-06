@@ -1,0 +1,342 @@
+{
+  "schema_version": "1.0",
+  "data_status": "SYNTHETIC",
+  "snapshot": {
+    "id": "SYN-2026-12-04-1500",
+    "valuation_date": "2026-12-04",
+    "valuation_time": "15:00:00 Asia/Shanghai",
+    "as_of": "2026-12-04T15:00:00+08:00",
+    "timezone": "Asia/Shanghai",
+    "fx_usdcny": 6.7,
+    "source": "SYNTHETIC example snapshot; replace every field with licensed observations before live use",
+    "snapshot_policy": "warn_and_use_config"
+  },
+  "model": {
+    "day_count": "ACT/365",
+    "borrow_policy": "quote_implied",
+    "max_borrow_mismatch_bp": 50.0,
+    "snapshot_policy": "warn_and_use_config",
+    "max_quote_age_days": 5
+  },
+  "multipliers": {
+    "IH": 300,
+    "IF": 300,
+    "IC": 200,
+    "IM": 200
+  },
+  "indices": {
+    "IH": {
+      "name": "SSE 50",
+      "spot": 2600.0,
+      "data_status": "SYNTHETIC",
+      "price_type": "SYNTHETIC_SPOT",
+      "unit": "index points",
+      "source": "SYNTHETIC example snapshot",
+      "as_of": "2026-12-04T15:00:00+08:00"
+    },
+    "IF": {
+      "name": "CSI 300",
+      "spot": 3800.0,
+      "data_status": "SYNTHETIC",
+      "price_type": "SYNTHETIC_SPOT",
+      "unit": "index points",
+      "source": "SYNTHETIC example snapshot",
+      "as_of": "2026-12-04T15:00:00+08:00"
+    },
+    "IC": {
+      "name": "CSI 500",
+      "spot": 6500.0,
+      "data_status": "SYNTHETIC",
+      "price_type": "SYNTHETIC_SPOT",
+      "unit": "index points",
+      "source": "SYNTHETIC example snapshot",
+      "as_of": "2026-12-04T15:00:00+08:00"
+    },
+    "IM": {
+      "name": "CSI 1000",
+      "spot": 7200.0,
+      "data_status": "SYNTHETIC",
+      "price_type": "SYNTHETIC_SPOT",
+      "unit": "index points",
+      "source": "SYNTHETIC example snapshot",
+      "as_of": "2026-12-04T15:00:00+08:00"
+    }
+  },
+  "expiries": {
+    "common": {
+      "M1": "2026-12-18",
+      "M2": "2027-01-15",
+      "Q1": "2027-03-19",
+      "Q2": "2027-06-18"
+    },
+    "by_index": {}
+  },
+  "borrow_curve": {
+    "IH": {
+      "nodes_days": [30, 60, 90, 180, 270],
+      "annual_pct": [4.0, 4.1, 4.3, 4.5, 4.6],
+      "source": "SYNTHETIC implied Borrow input",
+      "as_of": "2026-12-04"
+    },
+    "IF": {
+      "nodes_days": [30, 60, 90, 180, 270],
+      "annual_pct": [4.8, 4.9, 5.0, 5.0, 5.1],
+      "source": "SYNTHETIC implied Borrow input",
+      "as_of": "2026-12-04"
+    },
+    "IC": {
+      "nodes_days": [30, 60, 90, 180, 270],
+      "annual_pct": [6.5, 6.7, 6.8, 6.7, 6.6],
+      "source": "SYNTHETIC implied Borrow input",
+      "as_of": "2026-12-04"
+    },
+    "IM": {
+      "nodes_days": [30, 60, 90, 180, 270],
+      "annual_pct": [7.5, 7.8, 8.2, 8.1, 8.0],
+      "source": "SYNTHETIC implied Borrow input",
+      "as_of": "2026-12-04"
+    }
+  },
+  "quotes": {
+    "IH": {
+      "M1": {
+        "contract": "IH2612",
+        "price": 2596.011,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "M2": {
+        "contract": "IH2701",
+        "price": 2587.434,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q1": {
+        "contract": "IH2703",
+        "price": 2566.342,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q2": {
+        "contract": "IH2706",
+        "price": 2535.776,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      }
+    },
+    "IF": {
+      "M1": {
+        "contract": "IF2612",
+        "price": 3793.004,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "M2": {
+        "contract": "IF2701",
+        "price": 3778.137,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q1": {
+        "contract": "IF2703",
+        "price": 3744.249,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q2": {
+        "contract": "IF2706",
+        "price": 3697.973,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      }
+    },
+    "IC": {
+      "M1": {
+        "contract": "IC2612",
+        "price": 6483.794,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "M2": {
+        "contract": "IC2701",
+        "price": 6447.644,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q1": {
+        "contract": "IC2703",
+        "price": 6372.850,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q2": {
+        "contract": "IC2706",
+        "price": 6273.123,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      }
+    },
+    "IM": {
+      "M1": {
+        "contract": "IM2612",
+        "price": 7179.288,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "M2": {
+        "contract": "IM2701",
+        "price": 7133.720,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q1": {
+        "contract": "IM2703",
+        "price": 7023.946,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      },
+      "Q2": {
+        "contract": "IM2706",
+        "price": 6890.696,
+        "price_type": "SETTLEMENT",
+        "source": "SYNTHETIC example snapshot",
+        "as_of": "2026-12-04T15:00:00+08:00",
+        "snapshot_id": "SYN-2026-12-04-1500",
+        "currency": "CNY",
+        "unit": "index points",
+        "data_status": "SYNTHETIC"
+      }
+    }
+  },
+  "fundamental": {
+    "status": "SYNTHETIC_ENGINEERING_DEFAULT",
+    "note": "Used only when a scenario explicitly selects the underlying-factor path. Base levels are not market observations and are not inferred from the total basis curve.",
+    "curve_nodes": [30, 60, 90, 180, 270],
+    "financing_curve": {
+      "IH": [1.8, 1.85, 1.9, 2.0, 2.05],
+      "IF": [1.8, 1.85, 1.9, 2.0, 2.05],
+      "IC": [1.8, 1.85, 1.9, 2.0, 2.05],
+      "IM": [1.8, 1.85, 1.9, 2.0, 2.05],
+      "source": "SYNTHETIC engineering default"
+    },
+    "short_adjust_curve": {
+      "IH": [0.4, 0.4, 0.45, 0.5, 0.5],
+      "IF": [0.4, 0.4, 0.45, 0.5, 0.5],
+      "IC": [0.4, 0.4, 0.45, 0.5, 0.5],
+      "IM": [0.4, 0.4, 0.45, 0.5, 0.5],
+      "source": "SYNTHETIC engineering default; not a securities-lending cash cost"
+    },
+    "dividend_nodes": [30, 60, 90, 180, 270],
+    "dividend_buckets": {
+      "IH": [12, 28, 45, 70, 88],
+      "IF": [12, 28, 45, 70, 88],
+      "IC": [10, 24, 40, 64, 80],
+      "IM": [9, 22, 37, 60, 75],
+      "source": "SYNTHETIC cumulative dividend points, not forecasts"
+    },
+    "residual_basis_points": {
+      "IH": [0, 0, 0, 0, 0],
+      "IF": [0, 0, 0, 0, 0],
+      "IC": [0, 0, 0, 0, 0],
+      "IM": [0, 0, 0, 0, 0]
+    },
+    "source": "SYNTHETIC engineering defaults"
+  },
+  "costs": {
+    "fee_bps_gross": 0.2,
+    "holding_days": 1,
+    "holding_cost_bp_per_day": 0.0,
+    "apply_in_stress": false,
+    "cash_flow_bps_gross": 0.0,
+    "financing_bps_annual": 0.0,
+    "note": "Explicitly configured costs only; no hidden financing or securities-lending cash cost."
+  },
+  "margin": {
+    "initial_rate": 0.12,
+    "maintenance_rate": 0.10,
+    "available_margin_cny": 0.0,
+    "haircut_pct": 0.0,
+    "note": "Margin is reported separately and is never added to market MTM stress loss."
+  },
+  "execution_stress": {
+    "liquidation_days": 2,
+    "roll_cost_points_per_leg": 0.0,
+    "adv_contracts_per_day": null,
+    "note": "Execution and roll costs are separate from market MTM."
+  }
+}
