@@ -443,3 +443,18 @@ init              写空模板和模板目录
 - 跨指数套保在缺少 β/指数暴露时是代理；`spot_cross_hedge` 的 Delta Bias 偏差较大。
 - 未纳入真实券源、盘中回放、交割/换月执行、ADV 和保证金预算，除非显式输入对应参数或数据。
 - 所有结果都是风险分析，不构成交易指令。
+
+---
+
+## 13. Excel VBA 面板 / Excel dashboard
+
+`excel/CSI_Futures_Stress_Dashboard.xlsm` 是同一模型价逻辑的 Excel 版本，用 VBA 按钮驱动，不需要 Python：
+
+- 6 张表：`ReadMe`、`Inputs`、`Dashboard`、`Scenarios`、`LegDetail`、`CurveData`。
+- 三种网格：相对 Borrow 561 条、绝对 Borrow 781 条、基差 bp → Borrow 451 条；另有手动单情景。
+- 公式：`F0=S0(1-b0τ)`、`F1=S1(1-(b0+Δb)τ)`、`P&L=q*M*(F1-F0)/FX`、`MV=q*M*F0/FX`、`BPV=-MV/10000*τ`。
+- 输出最差 10（点击下钻）、选中情景、4×4 损益矩阵、Borrow 曲线、归因、16 腿明细、CSV 导出。
+- 源码：`excel/part1.bas`（表结构）、`part2.bas`（Dashboard/图表）、`part3.bas`（引擎/渲染）；合并版 `StressDashboard.bas`。
+- 验证：相对 561、绝对 781、基差 451；零冲击 P&L 0；IF M1 +50 bp 亏损 USD 33、BPV −1；导出 562 行；重置恢复 561 条。
+- 不含报价桥接、费用、保证金、历史回放、股息与反向规模；这些用 Python CLI。详见 `excel/README.md`。
+

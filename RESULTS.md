@@ -13,6 +13,7 @@ This file records what was actually run on the delivery machine. It is deliberat
 | Primary Python | 3.14.6, `C:\Python314\python.exe` |
 | Secondary Python | 3.12.10, `C:\Users\Gabriel\AppData\Local\Programs\Python\Python312\python.exe` |
 | Python 3.6.10 | **Not installed**; 3.6 execution not verified |
+| Excel | Microsoft Excel 16.0 (VBA), Windows COM |
 | Project root | `D:\quant\if_futures_stress` |
 | Dependencies | Python standard library only |
 | Network | Not used at run time |
@@ -24,6 +25,7 @@ This file records what was actually run on the delivery machine. It is deliberat
 | 主 Python | 3.14.6，`C:\Python314\python.exe` |
 | 辅助 Python | 3.12.10 |
 | Python 3.6.10 | **未安装**；未在 3.6 运行时验证 |
+| Excel | Microsoft Excel 16.0（VBA），Windows COM |
 | 项目根目录 | `D:\quant\if_futures_stress` |
 | 依赖 | 仅 Python 标准库 |
 | 网络 | 运行时未使用 |
@@ -266,6 +268,30 @@ python -m ifstress.cli reverse --strategy spot_long_hedge_IF_M1 `
 At the verified 45-pack size: gross USD 90,006,540; worst loss USD 992,624 / CNY 6,650,582; remaining budget USD 7,376; next pack 46 fails at USD 1,016,985.45. Signed futures MV USD −45,006,540; BPV USD 172.63 per +1 bp. This is a supporting validation on the focused 195-scenario set, not a substitute for sizing on the core plus extension grid.
 
 验证的 45 包规模：gross USD 90,006,540；最坏损失 USD 992,624 / CNY 6,650,582；剩余预算 USD 7,376；第 46 包失败于 USD 1,016,985.45。期货 signed MV 为 USD −45,006,540，BPV 为每 +1 bp USD 172.63。这是 195 条聚焦情景上的辅助验证，不能替代核心加扩展情景的定规模。
+
+### 4.7 Excel VBA dashboard / Excel VBA 面板
+
+```powershell
+start excel\CSI_Futures_Stress_Dashboard.xlsm
+```
+
+The workbook was rebuilt, saved and reopened several times with Excel 16.0 COM. It contains 6 sheets (`ReadMe`, `Inputs`, `Dashboard`, `Scenarios`, `LegDetail`, `CurveData`) and the dashboard `Worksheet_SelectionChange` event for click drill-down. Validation actually run:
+
+| Check | Result |
+|---|---|
+| Relative grid | 561 rows; top `relative:parallel_up:m100:large_amp`, P&L USD −84,875 |
+| Absolute grid | 781 rows; top `absolute:parallel_up:m800:large_amp`, P&L USD −136,921 |
+| Basis grid | 451 rows; top `basis:zero:crash`, P&L USD −11,982 |
+| Manual zero shock | 1 row; P&L 0, loss 0 |
+| Manual IF M1 +50 bp | 1 row; P&L USD −33; BPV −1 |
+| Worst-10 drill-down | rank 5 selection updates the selected scenario |
+| Export | `scenarios_export.csv`, 562 lines including header |
+| Reset | rebuilds 561 relative scenarios |
+
+The workbook uses model prices `F=S(1−bτ)` and does not include the quote bridge, fees, margin, historical replay, dividends or reverse sizing. It is a manual what-if and communication tool, not the authoritative risk engine.
+
+工作簿用 Excel 16.0 COM 多次重建、保存、重开；包含 6 张表与 Dashboard 点击下钻事件。上表为实际验证结果。工作簿使用模型价 `F=S(1−bτ)`，不含报价桥接、费用、保证金、历史回放、股息与反向规模；它是手动 what-if 与沟通工具，不是权威风险引擎。
+
 
 ## 5. Additional checks actually run / 其他实际运行检查
 

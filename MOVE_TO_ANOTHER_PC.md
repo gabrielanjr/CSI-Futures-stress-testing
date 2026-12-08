@@ -27,6 +27,15 @@ if_futures_stress/
 │  ├─ index.html              # 单文件、离线、无需服务器
 │  ├─ README.md               # 面板说明与公式
 │  └─ screenshot.png          # 预览图
+├─ excel/                     # 独立 Excel VBA 面板
+│  ├─ CSI_Futures_Stress_Dashboard.xlsm  # 可直接打开的宏工作簿
+│  ├─ README.md               # 输入、公式、宏安全与验证
+│  ├─ screenshot.png          # 预览图
+│  ├─ dashboard.pdf           # 单页面板 PDF
+│  ├─ scenarios_export.csv    # 示例导出（562 行）
+│  ├─ part1.bas part2.bas part3.bas      # 可编辑 VBA 源码
+│  ├─ StressDashboard.bas     # 合并模块（含 Attribute）
+│  └─ StressDashboard_run.bas # 供 COM 注入的合并源码
 ├─ tests/
 │  ├─ __init__.py
 │  ├─ test_acceptance.py      # 26 个 unittest，含验收数字
@@ -68,6 +77,7 @@ if_futures_stress/
 - **所有业务代码在 `ifstress/`**，入口是 `ifstress/cli.py`，也可以用 `python -m ifstress`。
 - **测试在 `tests/test_acceptance.py`**；HTML 面板模型测试在 `tests/dashboard_smoke.js`。
 - **HTML 面板代码在 `dashboard/index.html`**，是独立前端，不参与 Python 包导入；双击即可打开。
+- **Excel VBA 面板在 `excel/`**，业务逻辑在 `excel/part1.bas`–`part3.bas`；日常使用直接打开 `.xlsm`，不需要导入代码。
 - **`config/` 不是代码**，是运行时参数；改参数不需要改 Python。
 - **`templates/`、`data/`、`examples/`** 是输入样例和说明。
 - **`outputs/` 是结果**，可随时删除或换目录，不影响运行。
@@ -103,6 +113,7 @@ report.write_*()  ──►  CSV / screen_summary.txt / HTML
 ```text
 ifstress/
 dashboard/
+excel/
 tests/
 config/
 templates/
@@ -122,6 +133,7 @@ MOVE_TO_ANOTHER_PC.md
 - Python 3.6.10 或更高版本；**不需要 pip install，不依赖 pandas/numpy/scipy**。
 - 不需要联网，不需要数据库，不需要 Streamlit/CVXPY。
 - 可选：Edge/Chrome 等现代浏览器，用于 `dashboard/index.html`；CLI 本身不需要浏览器。
+- 可选：Microsoft Excel（Windows 或 Mac，支持 VBA）用于 `excel/CSI_Futures_Stress_Dashboard.xlsm`；打开时需允许宏。Excel 面板不需要 Python。
 
 > 实际验证环境：Python 3.14.6 与 3.12.10 均 26/26 通过；本机没有 Python 3.6.10，因此 3.6 运行时未实测，只做了 `ast.parse(feature_version=(3,6))` 语法兼容检查。
 

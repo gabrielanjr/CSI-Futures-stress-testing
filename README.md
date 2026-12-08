@@ -64,6 +64,18 @@ The dashboard is a single self-contained HTML file for manual what-if work: edit
 
 面板是单文件、完全离线的 HTML，用于手动 what-if：修改现货、到期日、16 个 Borrow 与 16 个手数；在相对 Borrow、绝对 Borrow、基差 bp→Borrow 三种模式间切换；查看最差 10 个情景、损益矩阵、Borrow 曲线、归因与逐腿明细；导出全部情景 CSV。无需服务器，也无需启动 Python。公式与限制见 [dashboard/README.md](dashboard/README.md)。面板使用模型价 `F=S(1−bτ)`，不含费用、保证金、历史回放和反向规模；这些请用 CLI。
 
+### Optional Excel VBA dashboard / 可选 Excel VBA 面板
+
+Open [`excel/CSI_Futures_Stress_Dashboard.xlsm`](excel/CSI_Futures_Stress_Dashboard.xlsm), click **Enable Content**, go to **Dashboard**, choose a mode and click **Run stress**. It is a self-contained model-price workbook: no Python, server or data feed. It covers relative Borrow (561 scenarios), absolute Borrow (781), basis-bp-to-Borrow (451) and a manual single scenario, with worst-10 drill-down, P&L matrix, Borrow curves, attribution, BPV and a 16-leg detail sheet.
+
+![Excel dashboard](excel/screenshot.png)
+
+The Excel workbook deliberately excludes the quote bridge, historical replay, fees, margin, dividends and reverse sizing; use the CLI for those. See [excel/README.md](excel/README.md) for inputs, formulas, validation and macro-security notes.
+
+打开 [`excel/CSI_Futures_Stress_Dashboard.xlsm`](excel/CSI_Futures_Stress_Dashboard.xlsm)，点击 **启用内容**，进入 **Dashboard**，选择模式后点击 **Run stress**。它是自包含的模型价工作簿，不需要 Python、服务器或行情源；覆盖相对 Borrow（561 条）、绝对 Borrow（781 条）、基差 bp→Borrow（451 条）与手动单情景，含最差 10 下钻、损益矩阵、Borrow 曲线、归因、BPV 与 16 腿明细表。
+
+Excel 工作簿刻意不含报价桥接、历史回放、费用、保证金、股息与反向规模；这些请用 CLI。输入、公式、验证与宏安全说明见 [excel/README.md](excel/README.md)。
+
 ## 3. Commands / 命令
 
 | Command | Purpose | 用途 |
@@ -348,6 +360,10 @@ if_futures_stress/
     README.md
   dashboard/
     index.html  README.md  screenshot.png
+  excel/
+    CSI_Futures_Stress_Dashboard.xlsm  README.md  screenshot.png
+    part1.bas  part2.bas  part3.bas  StressDashboard.bas
+    StressDashboard_run.bas  dashboard.pdf  scenarios_export.csv
   tests/
     __init__.py  test_acceptance.py  dashboard_smoke.js
   outputs/
