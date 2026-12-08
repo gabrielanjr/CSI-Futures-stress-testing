@@ -50,6 +50,20 @@ No `pip install` is required. `pandas`, `numpy`, `scipy`, Streamlit and CVXPY ar
 
 无需 `pip install`，不依赖 `pandas`、`numpy`、`scipy`、Streamlit 或 CVXPY。CSV 使用带 BOM 的 UTF-8（`utf-8-sig`），Excel 可直接打开中文与表头。
 
+### Optional HTML dashboard / 可选 HTML 面板
+
+```powershell
+start dashboard\index.html
+# Optional: open a specific tab with a full file URL (adjust the path if moved).
+start msedge "file:///D:/quant/if_futures_stress/dashboard/index.html?mode=absolute"
+```
+
+![Dashboard preview](dashboard/screenshot.png)
+
+The dashboard is a single self-contained HTML file for manual what-if work: edit spots, expiries, all 16 Borrow inputs and 16 lot positions; switch between relative Borrow, absolute Borrow and basis-bp-to-Borrow; inspect the worst 10, the P&L matrix, Borrow curves, attribution and leg detail; export all evaluated scenarios to CSV. It needs no server and no Python process. See [dashboard/README.md](dashboard/README.md) for formulas and caveats. It uses model prices `F=S(1−bτ)` and deliberately excludes fees, margin, historical replay and reverse sizing; use the CLI for those.
+
+面板是单文件、完全离线的 HTML，用于手动 what-if：修改现货、到期日、16 个 Borrow 与 16 个手数；在相对 Borrow、绝对 Borrow、基差 bp→Borrow 三种模式间切换；查看最差 10 个情景、损益矩阵、Borrow 曲线、归因与逐腿明细；导出全部情景 CSV。无需服务器，也无需启动 Python。公式与限制见 [dashboard/README.md](dashboard/README.md)。面板使用模型价 `F=S(1−bτ)`，不含费用、保证金、历史回放和反向规模；这些请用 CLI。
+
 ## 3. Commands / 命令
 
 | Command | Purpose | 用途 |
@@ -281,11 +295,12 @@ The suite is standard-library `unittest` only:
 
 ```powershell
 python -m unittest discover -v
+node tests\dashboard_smoke.js
 ```
 
-It covers: zero shock zero P&L on every leg; one-time USD/CNY conversion; Borrow increase lowering the model futures price; ACT/365 and expired contracts; the IF multiplier-300 negative-butterfly case with CNY 3,600,000 loss; the independent ±40-point box with CNY 4,800,000 loss; the 15-point Q1→Q2 dividend migration with −CNY 450,000 P&L; exactly 13,431 core scenarios; the 195 absolute Borrow/basis scenarios; BPV sign and relative-Borrow conversion; Top-10 ordering/ties; Δb direction; interpolation, missing-node skip and no-extrapolation; expiry crossing; roll old/target roles; integer sizing never over the limit; empty portfolio and zero-loss boundary; and all non-custom templates building.
+The Python suite covers: zero shock zero P&L on every leg; one-time USD/CNY conversion; Borrow increase lowering the model futures price; ACT/365 and expired contracts; the IF multiplier-300 negative-butterfly case with CNY 3,600,000 loss; the independent ±40-point box with CNY 4,800,000 loss; the 15-point Q1→Q2 dividend migration with −CNY 450,000 P&L; exactly 13,431 core scenarios; the 195 absolute Borrow/basis scenarios; BPV sign and relative-Borrow conversion; Top-10 ordering/ties; Δb direction; interpolation, missing-node skip and no-extrapolation; expiry crossing; roll old/target roles; integer sizing never over the limit; empty portfolio and zero-loss boundary; and all non-custom templates building.
 
-测试仅使用标准库 `unittest`。覆盖：零冲击逐腿零损益；USD/CNY 只转换一次；Borrow 上升压低简化期货价；ACT/365 与到期合约；IF 乘数 300、负蝶式点差损失 CNY 3,600,000；±40 点独立盒子损失 CNY 4,800,000；15 点股息从 Q1 移至 Q2 损益 −CNY 450,000；核心情景恰为 13,431；195 个绝对 Borrow/基差情景；BPV 符号与相对 Borrow 换算；Top 10 排序与并列；Δb 方向；插值、缺档跳过与不外推；到期跨越；换月原仓/目标仓角色；整数规模不越限；空组合与零损失边界；全部非自定义模板可构建；自定义现货 β 放大损益；现货亏损不产生期货保证金缺口。
+测试分两部分：Python 用标准库 `unittest`，HTML 面板模型用 `node tests\dashboard_smoke.js`（10 项）。Python 覆盖：零冲击逐腿零损益；USD/CNY 只转换一次；Borrow 上升压低简化期货价；ACT/365 与到期合约；IF 乘数 300、负蝶式点差损失 CNY 3,600,000；±40 点独立盒子损失 CNY 4,800,000；15 点股息从 Q1 移至 Q2 损益 −CNY 450,000；核心情景恰为 13,431；195 个绝对 Borrow/基差情景；BPV 符号与相对 Borrow 换算；Top 10 排序与并列；Δb 方向；插值、缺档跳过与不外推；到期跨越；换月原仓/目标仓角色；整数规模不越限；空组合与零损失边界；全部非自定义模板可构建；自定义现货 β 放大损益；现货亏损不产生期货保证金缺口。
 
 Validation record (this machine): Windows 11, Intel i7-8700, Python 3.14.6, **26 tests passed in 1.129 s**; the same 26 tests also pass under Python 3.12 (1.189 s). No Python 3.6 interpreter is installed on this machine; the source avoids 3.7+ syntax and library features, but execution under an actual 3.6.10 runtime is **not verified here**. See `RESULTS.md` for commands, exact numbers and unverified limits.
 
@@ -331,8 +346,10 @@ if_futures_stress/
     README.md  synthetic_history.csv
   examples/
     README.md
+  dashboard/
+    index.html  README.md  screenshot.png
   tests/
-    __init__.py  test_acceptance.py
+    __init__.py  test_acceptance.py  dashboard_smoke.js
   outputs/
     example_hypothetical_forward/  example_historical_forward/
     example_hypothetical_reverse/  example_combined_reverse/

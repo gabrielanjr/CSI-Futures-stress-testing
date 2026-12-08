@@ -23,9 +23,14 @@ if_futures_stress/
 │  ├─ historical.py           # 宽表/长表历史 CSV、窗口、Δb 映射
 │  ├─ report.py               # CSV、屏幕摘要、HTML、配置摘要
 │  └─ utils.py                # JSON/CSV、日期、哈希、格式化
+├─ dashboard/                 # 独立 HTML 可视化面板
+│  ├─ index.html              # 单文件、离线、无需服务器
+│  ├─ README.md               # 面板说明与公式
+│  └─ screenshot.png          # 预览图
 ├─ tests/
 │  ├─ __init__.py
-│  └─ test_acceptance.py      # 26 个 unittest，含验收数字
+│  ├─ test_acceptance.py      # 26 个 unittest，含验收数字
+│  └─ dashboard_smoke.js      # 面板模型 Node 测试（10 项）
 ├─ config/                    # 唯一需要日常编辑的参数目录
 │  ├─ market.json             # 快照、现货、到期日、16 条报价、Borrow、乘数、费用、保证金、底层因子
 │  ├─ strategies.json         # 组合模板、腿比例、Delta Bias 默认值
@@ -61,7 +66,8 @@ if_futures_stress/
 ### 代码在哪里 / Where the code is
 
 - **所有业务代码在 `ifstress/`**，入口是 `ifstress/cli.py`，也可以用 `python -m ifstress`。
-- **测试在 `tests/test_acceptance.py`**。
+- **测试在 `tests/test_acceptance.py`**；HTML 面板模型测试在 `tests/dashboard_smoke.js`。
+- **HTML 面板代码在 `dashboard/index.html`**，是独立前端，不参与 Python 包导入；双击即可打开。
 - **`config/` 不是代码**，是运行时参数；改参数不需要改 Python。
 - **`templates/`、`data/`、`examples/`** 是输入样例和说明。
 - **`outputs/` 是结果**，可随时删除或换目录，不影响运行。
@@ -96,6 +102,7 @@ report.write_*()  ──►  CSV / screen_summary.txt / HTML
 
 ```text
 ifstress/
+dashboard/
 tests/
 config/
 templates/
@@ -114,6 +121,7 @@ MOVE_TO_ANOTHER_PC.md
 - Windows 10/11，PowerShell 5.1 或 PowerShell 7。
 - Python 3.6.10 或更高版本；**不需要 pip install，不依赖 pandas/numpy/scipy**。
 - 不需要联网，不需要数据库，不需要 Streamlit/CVXPY。
+- 可选：Edge/Chrome 等现代浏览器，用于 `dashboard/index.html`；CLI 本身不需要浏览器。
 
 > 实际验证环境：Python 3.14.6 与 3.12.10 均 26/26 通过；本机没有 Python 3.6.10，因此 3.6 运行时未实测，只做了 `ast.parse(feature_version=(3,6))` 语法兼容检查。
 
@@ -508,14 +516,16 @@ python -m ifstress.cli reverse `
 ```powershell
 cd D:\quant\if_futures_stress
 python -m unittest discover -v
+node tests\dashboard_smoke.js
+start dashboard\index.html
 python -m ifstress.cli forward --strategy calendar_IF_M1_M2_long --notional-usd 10000000 --integer --groups core --out-dir outputs\run1
 python -m ifstress.cli reverse --strategy spot_long_hedge_IF_M1 --limit-usd 1000000 --groups core --out-dir outputs\run2
 ```
 
-先看 `outputs\run1\screen_summary.txt` 和 `outputs\run2\screen_summary.txt`，再读 `README.md` 与 `RESULTS.md`。
+先看 `outputs\run1\screen_summary.txt` 和 `outputs\run2\screen_summary.txt`，再读 `README.md` 与 `RESULTS.md`。HTML 面板直接双击 `dashboard\index.html`，不需要先跑 Python。
 
 ---
 
 ## 7. 一句话总结 / One-line summary
 
-代码在 `ifstress/`；参数在 `config/`；情景方法先改 `scenarios.json`，再改 `scenarios.py`/`valuation.py`；历史数据填 `templates/history_wide_template.csv` 后用 `history-import` 校验，再用 `--scenario-set historical` 回放；迁移时复制整个文件夹、安装 Python 3.6+、先跑 `python -m unittest discover -v`。
+代码在 `ifstress/`；参数在 `config/`；情景方法先改 `scenarios.json`，再改 `scenarios.py`/`valuation.py`；历史数据填 `templates/history_wide_template.csv` 后用 `history-import` 校验，再用 `--scenario-set historical` 回放；迁移时复制整个文件夹、安装 Python 3.6+、先跑 `python -m unittest discover -v`；HTML 面板另跑 `node tests\dashboard_smoke.js`。

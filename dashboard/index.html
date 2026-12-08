@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSI Futures Stress Lab</title>
+<style>
+  :root{
+    --bg:#080b10; --panel:#10151c; --panel2:#0d1218; --line:#1e2a36;
+    --text:#e7edf4; --muted:#8b9aab; --dim:#5d6b7b;
+    --accent:#39c6f4; --accent2:#0f6f92; --green:#2ee6a8; --red:#ff5c7a;
+    --amber:#f5c451; --purple:#b69cff;
+    --shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  body{min-height:100vh;background:
+    radial-gradient(1100px 500px at 10% -10%, rgba(57,198,244,.10), transparent 60%),
+    radial-gradient(900px 450px at 95% 0%, rgba(182,156,255,.07), transparent 55%),
+    var(--bg)}
+  a{color:var(--accent)}
+  .shell{max-width:1500px;margin:0 auto;padding:24px 26px 60px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#123243,#0a1c27);border:1px solid #244252;color:var(--accent);font-weight:800;font-size:21px;letter-spacing:-1px;box-shadow:inset 0 0 18px rgba(57,198,244,.12)}
+  h1{font-size:22px;margin:0 0 3px;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0}
+  .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);background:#0b1016;padding:6px 9px;border-radius:999px}
+  .badge b{color:var(--accent);font-weight:600}
+  .actions{display:flex;gap:9px;align-items:center}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#121922;color:var(--text);padding:9px 13px;border-radius:9px;transition:.15s ease}
+  button:hover{border-color:#315267;background:#15212c}
+  button.primary{background:linear-gradient(135deg,#0d7ea3,#0a5f7d);border-color:#1788ad;color:#eafaff;font-weight:700;padding:10px 18px;box-shadow:0 6px 20px rgba(13,126,163,.22)}
+  button.primary:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent}
+  .panel{background:linear-gradient(180deg,rgba(18,24,32,.98),rgba(13,18,24,.98));border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px}
+  .panel-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .panel-title h2{font-size:13px;margin:0;letter-spacing:.7px;text-transform:uppercase;color:#cddbe8}
+  .panel-title .hint{font-size:11.5px;color:var(--dim)}
+  .config{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:130px}
+  .field label{font-size:10.5px;letter-spacing:.65px;text-transform:uppercase;color:var(--muted)}
+  input,select{font:inherit;color:var(--text);background:#0a0f15;border:1px solid #233240;border-radius:8px;padding:8px 9px;outline:none;min-width:0}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(57,198,244,.10)}
+  input[type=number]{font-variant-numeric:tabular-nums}
+  .workspace{display:grid;grid-template-columns:1.01fr 1.25fr;gap:14px;margin-bottom:14px}
+  .market-table,.qty-table{width:100%;border-collapse:collapse;font-size:12px}
+  .market-table th,.qty-table th{font-size:10px;letter-spacing:.55px;text-transform:uppercase;color:var(--dim);font-weight:600;text-align:right;padding:6px 5px;border-bottom:1px solid var(--line)}
+  .market-table th:first-child,.qty-table th:first-child{text-align:left}
+  .market-table td,.qty-table td{padding:5px;border-bottom:1px solid #16202a;text-align:right;font-variant-numeric:tabular-nums}
+  .market-table td:first-child,.qty-table td:first-child{text-align:left;font-weight:700}
+  .market-table input{width:78px;padding:6px 6px;font-size:11.5px}
+  .market-table .spot{width:88px}
+  .market-table tr:last-child td,.qty-table tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;font-size:9.5px;padding:2px 6px;border-radius:999px;background:#0b1d26;color:#85d9ef;border:1px solid #194557;margin-left:6px}
+  .expiry-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .expiry-row .field{min-width:145px;flex:1}
+  .qty-table input{width:76px;text-align:right;padding:6px}
+  .row-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:11.5px;color:var(--muted)}
+  .pill{font-size:11px;padding:4px 8px;border-radius:7px;background:#0b1118;border:1px solid var(--line);color:var(--muted)}
+  .scenario-bar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;background:#090e14;border:1px solid var(--line);border-radius:10px;padding:4px;margin-bottom:12px;width:max-content;max-width:100%;flex-wrap:wrap}
+  .tab{border:0;background:transparent;padding:8px 13px;border-radius:7px;color:var(--muted);font-size:12.5px;font-weight:600}
+  .tab.active{background:#133344;color:#dff8ff;box-shadow:inset 0 0 0 1px #1d536a}
+  .mode-note{font-size:11.5px;color:var(--dim);line-height:1.55;margin:10px 0 0}
+  details.manual{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  details.manual summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}
+  details.manual summary::-webkit-details-marker{display:none}
+  details.manual summary:before{content:"＋";color:var(--accent);margin-right:7px}
+  .manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}
+  .manual-grid h4{margin:0 0 7px;font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim)}
+  .mini-inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .mini-inputs label{font-size:10px;color:var(--muted);display:block;margin-bottom:3px}
+  .mini-inputs input{width:100%;padding:6px;font-size:11px}
+  .metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:14px 0}
+  .kpi{background:linear-gradient(180deg,#111821,#0c1117);border:1px solid var(--line);border-radius:12px;padding:12px 13px;min-width:0}
+  .kpi .k{font-size:9.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:19px;font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.4px;white-space:nowrap}
+  .kpi .s{font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loss{color:var(--red)} .gain{color:var(--green)} .accent{color:var(--accent)} .warn{color:var(--amber)}
+  .results-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-bottom:14px}
+  table.data{width:100%;border-collapse:collapse;font-size:11.5px}
+  table.data th{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:600;text-align:right;padding:7px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.data th:first-child,table.data td:first-child{text-align:left}
+  table.data td{padding:7px 5px;border-bottom:1px solid #15202a;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.data tr:last-child td{border-bottom:0}
+  table.data tbody tr{cursor:pointer;transition:.12s}
+  table.data tbody tr:hover{background:#121d26}
+  table.data tbody tr.sel{background:#102733;box-shadow:inset 2px 0 0 var(--accent)}
+  .sname{max-width:330px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d7e3ee;font-weight:550}
+  .muted{color:var(--muted)} .dim{color:var(--dim)}
+  .selected-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:10px}
+  .selected-head h3{font-size:14px;line-height:1.35;margin:0 0 3px;color:#e8f3fb}
+  .selected-head .meta{font-size:10.5px;color:var(--dim)}
+  .factor-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+  .factor-row{display:grid;grid-template-columns:78px 1fr 92px;align-items:center;gap:8px;font-size:11px}
+  .factor-row .fl{color:var(--muted)}
+  .factor-track{height:7px;border-radius:99px;background:#0a0f15;overflow:hidden;border:1px solid #18242e}
+  .factor-fill{height:100%;border-radius:99px;background:var(--accent)}
+  .factor-fill.neg{background:var(--red)}
+  .factor-fill.pos{background:var(--green)}
+  .factor-row .fv{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .callout{margin-top:12px;padding:9px 10px;border-radius:8px;background:#0a1118;border:1px solid #1b2a36;color:var(--muted);font-size:10.8px;line-height:1.55}
+  .callout b{color:#cfe2ee}
+  .matrix{width:100%;border-collapse:separate;border-spacing:5px;font-size:11.5px;table-layout:fixed}
+  .matrix th{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:600;text-align:center;padding:2px}
+  .matrix th:first-child{text-align:left;width:56px}
+  .matrix td{text-align:center;padding:9px 4px;border-radius:7px;background:#0b1118;border:1px solid #17232e;font-variant-numeric:tabular-nums;font-weight:600}
+  .matrix td.idx{text-align:left;background:transparent;border:0;color:#c5d4e2;font-weight:700;padding-left:0}
+  .curves{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .curve-card{background:#0a1016;border:1px solid #18242f;border-radius:10px;padding:8px 8px 5px}
+  .curve-card .ch{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin:0 3px 2px}
+  .curve-card svg{width:100%;height:112px;display:block}
+  .legend{display:flex;gap:14px;font-size:10px;color:var(--dim);margin-top:10px;flex-wrap:wrap}
+  .legend span:before{content:"";display:inline-block;width:10px;height:2px;vertical-align:middle;margin-right:5px;background:var(--accent)}
+  .legend span.base:before{background:#627386;border-top:1px dashed #627386}
+  .footer{margin-top:20px;color:var(--dim);font-size:10.5px;line-height:1.7;border-top:1px solid var(--line);padding-top:14px}
+  .error{display:none;margin:10px 0;padding:10px 12px;border:1px solid #622434;background:#1a0d13;color:#ffadbd;border-radius:9px;font-size:12px}
+  .error.show{display:block}
+  .empty{padding:20px;text-align:center;color:var(--dim);font-size:12px}
+  @media(max-width:1180px){.metrics{grid-template-columns:repeat(3,1fr)}.workspace,.results-grid{grid-template-columns:1fr}.curves{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:720px){.shell{padding:16px}.metrics{grid-template-columns:repeat(2,1fr)}.curves{grid-template-columns:1fr}.manual-grid{grid-template-columns:1fr}.sname{max-width:180px}.market-table input{width:64px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">Σ</div>
+      <div>
+        <h1>CSI Futures Stress Lab</h1>
+        <p class="sub">A-share index futures · relative spot shocks · absolute &amp; relative Borrow shocks · IR-BPV</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge"><b>LOCAL</b> · no server</span>
+      <span class="badge">MODEL <b>F=S(1−bτ)</b></span>
+      <span class="badge">USD / CNY @ FX</span>
+    </div>
+    <div class="actions">
+      <button id="export" class="ghost">Export CSV</button>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+  </header>
+
+  <section class="panel">
+    <div class="config">
+      <div class="field"><label for="valuation">Valuation date</label><input id="valuation" type="date"></div>
+      <div class="field"><label for="fx">FX USD/CNY</label><input id="fx" type="number" step="0.0001" min="0.0001"></div>
+      <div class="field"><label for="limit">Stress limit (USD)</label><input id="limit" type="number" step="10000" min="0"></div>
+      <div class="field"><label for="severity">Severity</label><select id="severity"><option value="0.5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select></div>
+      <button id="run" class="primary">Run stress</button>
+    </div>
+    <div id="error" class="error"></div>
+    <div class="workspace">
+      <div>
+        <div class="panel-title"><h2>Market snapshot</h2><span class="hint">annualised Borrow in % · edit freely</span></div>
+        <div class="expiry-row" id="expiryRow"></div>
+        <table class="market-table" id="marketTable"></table>
+        <div class="row-actions"><span>DTE uses ACT/365. Model price is the bridge anchor; Python CLI can use quote bridge.</span><span class="pill" id="dtePill">—</span></div>
+      </div>
+      <div>
+        <div class="panel-title"><h2>Positions · lots</h2><span class="hint">signed; long + / short −</span></div>
+        <table class="qty-table" id="qtyTable"></table>
+        <div class="row-actions">
+          <span id="exposurePreview">—</span>
+          <button id="clearQty" class="ghost" style="padding:6px 10px;font-size:11px">Clear</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:14px">
+    <div class="panel-title"><h2>Scenario engine</h2><span class="hint" id="scenarioCount">—</span></div>
+    <div class="tabs" id="modeTabs">
+      <button class="tab active" data-mode="relative">Relative Borrow</button>
+      <button class="tab" data-mode="absolute">Absolute Borrow</button>
+      <button class="tab" data-mode="basis">Basis bp → Borrow</button>
+    </div>
+    <div class="scenario-bar">
+      <div class="field" style="min-width:250px"><label for="shockPreset">Borrow / basis preset</label><select id="shockPreset"></select></div>
+      <div class="field" style="min-width:220px"><label for="crossPreset">Cross-index shape</label><select id="crossPreset"></select></div>
+      <div class="field" style="min-width:110px"><label for="sevLabel">Applied severity</label><input id="sevLabel" disabled></div>
+    </div>
+    <p class="mode-note" id="modeNote"></p>
+    <details class="manual">
+      <summary>Manual shock · override one scenario</summary>
+      <div class="manual-grid">
+        <div>
+          <h4>Spot return by index (%)</h4>
+          <div class="mini-inputs" id="manualSpot"></div>
+        </div>
+        <div>
+          <h4>Absolute Borrow Δ by index (bp)</h4>
+          <div class="mini-inputs" id="manualBp"></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:9px;align-items:center">
+        <button id="runManual" class="primary" style="padding:8px 14px">Run manual scenario</button>
+        <span class="muted" style="font-size:11px">Spot is always relative. Borrow Δ is annualised basis points.</span>
+      </div>
+    </details>
+  </section>
+
+  <section class="metrics" id="metrics">
+    <div class="kpi"><div class="k">Gross notional</div><div class="v" id="mGross">—</div><div class="s" id="mGrossSub">sum |MV|</div></div>
+    <div class="kpi"><div class="k">Net notional</div><div class="v" id="mNet">—</div><div class="s">signed MV</div></div>
+    <div class="kpi"><div class="k">Worst stress loss</div><div class="v loss" id="mLoss">—</div><div class="s" id="mLossSub">max(0, −P&L)</div></div>
+    <div class="kpi"><div class="k">Limit utilisation</div><div class="v" id="mUtil">—</div><div class="s" id="mLimitSub">—</div></div>
+    <div class="kpi"><div class="k">Portfolio BPV</div><div class="v" id="mBpv">—</div><div class="s">USD P&L per +1 bp</div></div>
+    <div class="kpi"><div class="k">Worst Borrow Δ</div><div class="v" id="mDb">—</div><div class="s">max |leg|, bp</div></div>
+  </section>
+
+  <div class="results-grid">
+    <section class="panel">
+      <div class="panel-title"><h2>Worst 10 scenarios</h2><span class="hint" id="rankHint">—</span></div>
+      <div style="max-height:420px;overflow:auto"><table class="data" id="topTable"></table></div>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h2>Selected scenario</h2><span class="hint" id="selectedMode">—</span></div>
+      <div id="selectedBody"><div class="empty">Run the stress test.</div></div>
+    </section>
+  </div>
+
+  <div class="results-grid">
+    <section class="panel">
+      <div class="panel-title"><h2>P&amp;L matrix · selected</h2><span class="hint">USD · index × tenor</span></div>
+      <table class="matrix" id="matrix"></table>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h2>Attribution</h2><span class="hint">first-order + interaction</span></div>
+      <div id="factorBody"><div class="empty">—</div></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-bottom:14px">
+    <div class="panel-title"><h2>Borrow curves · selected scenario</h2><span class="hint">base dashed vs stressed</span></div>
+    <div class="curves" id="curves"></div>
+    <div class="legend"><span class="base">Base b</span><span>Stressed b</span><span style="color:var(--dim)">Positive b = futures discount / positive Borrow</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Leg detail · selected scenario</h2><span class="hint" id="legHint">USD · full revaluation</span></div>
+    <div style="overflow:auto"><table class="data" id="legTable"></table></div>
+  </section>
+
+  <div class="footer">
+    <b>Conventions.</b> τ = ACT/365 calendar days / 365. F = S × (1 − bτ). Spot shock is always relative: S₁ = S₀(1+s).
+    Relative Borrow: Δb = b₀ × relative shock × cross-index shape × severity. Absolute Borrow: Δb = Δbp/10,000 × cross × severity.
+    Basis bp → Borrow: Δb(bp) = −q(spot-relative bp)/τ. Futures P&amp;L uses full revaluation; BPV = −signed MV/10,000 × τ, so Borrow +1 bp produces BPV × 1 P&amp;L.
+    Decomposition: spot = MV(1−b₀τ)s, Borrow = −MV·τ·Δb, interaction = −MV·τ·s·Δb. Residual is shown.
+    This page is a research/visualisation tool, not an execution system, and model prices may differ from the Python CLI's quote-bridged prices.
+  </div>
+</div>
+
+<script>
+/* CORE_START */
+(function(root){
+  "use strict";
+  var IDX = ["IH","IF","IC","IM"];
+  var TEN = ["M1","M2","Q1","Q2"];
+  var NAMES = {IH:"SSE 50", IF:"CSI 300", IC:"CSI 500", IM:"CSI 1000"};
+  var MULT = {IH:300, IF:300, IC:200, IM:200};
+
+  function deepCopy(x){ return JSON.parse(JSON.stringify(x)); }
+
+  function defaultMarket(){
+    return {
+      valuation: "2026-12-04",
+      fx: 6.7,
+      limit: 1000000,
+      expiries: ["2026-12-18","2027-01-15","2027-03-19","2027-06-18"],
+      spots: [2600, 3800, 6500, 7200],
+      borrows: [
+        [4.0000, 4.2002, 4.5001, 4.6000],
+        [4.7999, 5.0000, 5.1000, 5.0000],
+        [6.5002, 7.0000, 6.8000, 6.5000],
+        [7.4999, 8.0001, 8.5000, 8.0000]
+      ]
+    };
+  }
+
+  var SPOT_SHAPES = [
+    {key:"neutral", label:"Neutral", v:[0,0,0,0]},
+    {key:"parallel_up", label:"Parallel up +10%", v:[10,10,10,10]},
+    {key:"parallel_down", label:"Parallel down −10%", v:[-10,-10,-10,-10]},
+    {key:"small_up", label:"Small-cap led up", v:[3,5,10,15]},
+    {key:"small_down", label:"Small-cap led down", v:[-3,-5,-10,-15]},
+    {key:"large_up", label:"Large-cap led up", v:[15,10,5,3]},
+    {key:"large_down", label:"Large-cap led down", v:[-15,-10,-5,-3]},
+    {key:"rotate_small", label:"Rotation into small caps", v:[-5,-3,5,10]},
+    {key:"rotate_large", label:"Rotation into large caps", v:[10,5,-3,-5]},
+    {key:"crash", label:"Crash", v:[-15,-18,-22,-25]},
+    {key:"squeeze", label:"Short squeeze", v:[8,10,15,20]}
+  ];
+
+  var CROSS = [
+    {key:"same", label:"Same direction", v:[1,1,1,1]},
+    {key:"small_amp", label:"Small-cap amplified", v:[0.5,0.75,1.25,1.5]},
+    {key:"large_amp", label:"Large-cap amplified", v:[1.5,1.25,0.75,0.5]},
+    {key:"divergence", label:"Large / small divergence", v:[1,1,-1,-1]},
+    {key:"im_only", label:"IM only", v:[0,0,0,1]}
+  ];
+
+  var REL_SHOCKS = [
+    {key:"rel_m100", label:"Borrow −100%", v:[-100,-100,-100,-100]},
+    {key:"rel_m75", label:"Borrow −75%", v:[-75,-75,-75,-75]},
+    {key:"rel_m50", label:"Borrow −50%", v:[-50,-50,-50,-50]},
+    {key:"rel_m25", label:"Borrow −25%", v:[-25,-25,-25,-25]},
+    {key:"rel_m10", label:"Borrow −10%", v:[-10,-10,-10,-10]},
+    {key:"rel_p10", label:"Borrow +10%", v:[10,10,10,10]},
+    {key:"rel_p25", label:"Borrow +25%", v:[25,25,25,25]},
+    {key:"rel_p50", label:"Borrow +50%", v:[50,50,50,50]},
+    {key:"rel_p75", label:"Borrow +75%", v:[75,75,75,75]},
+    {key:"rel_p100", label:"Borrow +100%", v:[100,100,100,100]}
+  ];
+
+  var ABS_SHOCKS = [
+    {key:"bp_m500", label:"Parallel −500 bp", v:[-500,-500,-500,-500]},
+    {key:"bp_m300", label:"Parallel −300 bp", v:[-300,-300,-300,-300]},
+    {key:"bp_m200", label:"Parallel −200 bp", v:[-200,-200,-200,-200]},
+    {key:"bp_m100", label:"Parallel −100 bp", v:[-100,-100,-100,-100]},
+    {key:"bp_m50", label:"Parallel −50 bp", v:[-50,-50,-50,-50]},
+    {key:"bp_m25", label:"Parallel −25 bp", v:[-25,-25,-25,-25]},
+    {key:"bp_m10", label:"Parallel −10 bp", v:[-10,-10,-10,-10]},
+    {key:"bp_p10", label:"Parallel +10 bp", v:[10,10,10,10]},
+    {key:"bp_p25", label:"Parallel +25 bp", v:[25,25,25,25]},
+    {key:"bp_p50", label:"Parallel +50 bp", v:[50,50,50,50]},
+    {key:"bp_p100", label:"Parallel +100 bp", v:[100,100,100,100]},
+    {key:"bp_p200", label:"Parallel +200 bp", v:[200,200,200,200]},
+    {key:"bp_p300", label:"Parallel +300 bp", v:[300,300,300,300]},
+    {key:"bp_p500", label:"Parallel +500 bp", v:[500,500,500,500]}
+  ];
+
+  var BASIS_SHOCKS = [
+    {key:"q_m500", label:"Basis −500 bp", v:[-500,-500,-500,-500]},
+    {key:"q_m300", label:"Basis −300 bp", v:[-300,-300,-300,-300]},
+    {key:"q_m200", label:"Basis −200 bp", v:[-200,-200,-200,-200]},
+    {key:"q_m100", label:"Basis −100 bp", v:[-100,-100,-100,-100]},
+    {key:"q_p100", label:"Basis +100 bp", v:[100,100,100,100]},
+    {key:"q_p200", label:"Basis +200 bp", v:[200,200,200,200]},
+    {key:"q_p300", label:"Basis +300 bp", v:[300,300,300,300]},
+    {key:"q_p500", label:"Basis +500 bp", v:[500,500,500,500]}
+  ];
+
+  function parseDate(s){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));
+    if(!m) return null;
+    var d = new Date(Date.UTC(+m[1], +m[2]-1, +m[3]));
+    if(d.getUTCFullYear()!==+m[1] || d.getUTCMonth()!==+m[2]-1 || d.getUTCDate()!==+m[3]) return null;
+    return d;
+  }
+
+  function daysBetween(a,b){
+    var da = parseDate(a), db = parseDate(b);
+    if(!da || !db) throw new Error("Invalid date: " + a + " / " + b);
+    return Math.round((db.getTime()-da.getTime())/86400000);
+  }
+
+  function tauYears(valuation, expiry){
+    var d = daysBetween(valuation, expiry);
+    if(d <= 0) throw new Error("Expiry " + expiry + " must be after valuation " + valuation);
+    return d/365;
+  }
+
+  function zeros4(){ return [0,0,0,0]; }
+
+  function shockList(mode){
+    if(mode==="relative") return REL_SHOCKS;
+    if(mode==="absolute") return ABS_SHOCKS;
+    if(mode==="basis") return BASIS_SHOCKS;
+    throw new Error("Unknown mode: " + mode);
+  }
+
+  function shockLabel(mode, sh){
+    if(mode==="basis") return sh.label + " (tenor)";
+    return sh.label + " (index)";
+  }
+
+  function makeScenario(mode, market, spotShape, shock, cross, severity, zero){
+    var sev = Number(severity) || 1;
+    var spot = spotShape.v.map(function(x){ return x*sev; });
+    var db = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    var q = null;
+    var i,j;
+    if(!zero){
+      if(mode==="relative"){
+        for(i=0;i<4;i++){
+          for(j=0;j<4;j++){
+            db[i][j] = market.borrows[i][j]/100 * (shock.v[i]/100) * cross.v[i] * sev;
+          }
+        }
+      } else if(mode==="absolute"){
+        for(i=0;i<4;i++){
+          for(j=0;j<4;j++){
+            db[i][j] = shock.v[i]/10000 * cross.v[i] * sev;
+          }
+        }
+      } else if(mode==="basis"){
+        q = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+        for(i=0;i<4;i++){
+          for(j=0;j<4;j++){
+            var tau = tauYears(market.valuation, market.expiries[j]);
+            q[i][j] = shock.v[j]*sev;
+            db[i][j] = -q[i][j]/10000/tau * cross.v[i];
+          }
+        }
+      }
+    }
+    var shockKey = zero ? "zero" : shock.key;
+    var crossKey = zero ? "same" : cross.key;
+    var id = [mode, spotShape.key, shockKey, crossKey].join(":");
+    var label = spotShape.label + " / " + (zero ? "No borrow shock" : shockLabel(mode, shock)) + (zero ? "" : " / " + cross.label);
+    return {
+      id:id, mode:mode, spotKey:spotShape.key, shockKey:shockKey, crossKey:crossKey,
+      spot:spot, db:db, q:q, severity:sev,
+      label:label, spotLabel:spotShape.label,
+      shockLabel: zero ? "No borrow shock" : shockLabel(mode, shock),
+      crossLabel: zero ? "Same direction" : cross.label
+    };
+  }
+
+  function makeScenarios(mode, market, severity){
+    var out = [];
+    var shocks = shockList(mode);
+    var zeroCross = {key:"same", label:"Same direction", v:[1,1,1,1]};
+    for(var a=0;a<SPOT_SHAPES.length;a++){
+      var sp = SPOT_SHAPES[a];
+      out.push(makeScenario(mode, market, sp, {key:"zero",label:"No shock",v:[0,0,0,0]}, zeroCross, severity, true));
+      for(var b=0;b<shocks.length;b++){
+        for(var c=0;c<CROSS.length;c++){
+          out.push(makeScenario(mode, market, sp, shocks[b], CROSS[c], severity, false));
+        }
+      }
+    }
+    return out;
+  }
+
+  function manualScenario(market, spotPct, bpVec){
+    var spot = spotPct.map(Number);
+    var db = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    for(var i=0;i<4;i++){
+      for(var j=0;j<4;j++) db[i][j] = Number(bpVec[i]||0)/10000;
+    }
+    return {
+      id:"manual", mode:"manual", spotKey:"manual", shockKey:"manual", crossKey:"manual",
+      spot:spot, db:db, q:null, severity:1,
+      label:"Manual / spot " + spot.map(function(x){return (x>=0?"+":"")+x+"%";}).join(",") + " / Borrow " + bpVec.map(function(x){return (x>=0?"+":"")+Number(x||0);}).join(",") + " bp per index",
+      spotLabel:"Manual", shockLabel:"Manual absolute Borrow", crossLabel:"Manual"
+    };
+  }
+
+  function zeroScenario(market){
+    return manualScenario(market, [0,0,0,0], [0,0,0,0]);
+  }
+
+  function evaluate(market, qty, sc){
+    var fx = Number(market.fx);
+    if(!(fx>0)) throw new Error("FX must be positive");
+    var rows = [];
+    var total = 0, spotTotal = 0, borrowTotal = 0, interTotal = 0;
+    var gross = 0, net = 0, bpvTotal = 0;
+    var byIndex = IDX.map(function(){ return {pnl:0, mv:0, bpv:0}; });
+    var byTenor = TEN.map(function(){ return {pnl:0, mv:0, bpv:0}; });
+    var matrix = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+    var worst = null;
+    for(var i=0;i<4;i++){
+      for(var j=0;j<4;j++){
+        var tau = tauYears(market.valuation, market.expiries[j]);
+        var b0 = Number(market.borrows[i][j])/100;
+        var db = Number(sc.db[i][j]||0);
+        var S0 = Number(market.spots[i]);
+        var s = Number(sc.spot[i])/100;
+        var S1 = S0*(1+s);
+        var F0 = S0*(1-b0*tau);
+        var F1 = S1*(1-(b0+db)*tau);
+        var q = Number(qty[i][j]) || 0;
+        var mult = MULT[IDX[i]];
+        var pnlCny = q*mult*(F1-F0);
+        var pnl = pnlCny/fx;
+        var mv = q*mult*F0/fx;
+        var spotPnl = q*mult*(S1-S0)*(1-b0*tau)/fx;
+        var borrowPnl = q*mult*(-S0*tau*db)/fx;
+        var interPnl = q*mult*(-tau*(S1-S0)*db)/fx;
+        var bpv = -mv/10000*tau;
+        var row = {
+          index:IDX[i], tenor:TEN[j], qty:q, tau:tau, dte:tau*365,
+          b0:b0, b1:b0+db, dbBp:db*10000,
+          S0:S0, s:s, F0:F0, F1:F1, mv:mv, bpv:bpv,
+          pnl:pnl, spotPnl:spotPnl, borrowPnl:borrowPnl, interPnl:interPnl,
+          approx:bpv*db*10000,
+          residual:pnl-spotPnl-borrowPnl-interPnl
+        };
+        rows.push(row);
+        total += pnl; spotTotal += spotPnl; borrowTotal += borrowPnl; interTotal += interPnl;
+        gross += Math.abs(mv); net += mv; bpvTotal += bpv;
+        byIndex[i].pnl += pnl; byIndex[i].mv += mv; byIndex[i].bpv += bpv;
+        byTenor[j].pnl += pnl; byTenor[j].mv += mv; byTenor[j].bpv += bpv;
+        matrix[i][j] += pnl;
+        if(!worst || pnl < worst.pnl) worst = row;
+      }
+    }
+    var residual = total - spotTotal - borrowTotal - interTotal;
+    return {
+      rows:rows, pnlUsd:total, spotPnlUsd:spotTotal, borrowPnlUsd:borrowTotal, interPnlUsd:interTotal,
+      residualUsd:residual, grossUsd:gross, netUsd:net, bpvUsd:bpvTotal,
+      byIndex:byIndex, byTenor:byTenor, matrix:matrix, worstLeg:worst,
+      stressLoss:Math.max(0,-total),
+      cny: total*fx
+    };
+  }
+
+  function rank(evals, n){
+    var arr = evals.slice().sort(function(a,b){
+      if(a.result.pnlUsd !== b.result.pnlUsd) return a.result.pnlUsd - b.result.pnlUsd;
+      return a.scenario.id < b.scenario.id ? -1 : (a.scenario.id > b.scenario.id ? 1 : 0);
+    });
+    return arr.slice(0,n||10);
+  }
+
+  root.StressCore = {
+    IDX:IDX, TEN:TEN, NAMES:NAMES, MULT:MULT,
+    SPOT_SHAPES:SPOT_SHAPES, CROSS:CROSS,
+    REL_SHOCKS:REL_SHOCKS, ABS_SHOCKS:ABS_SHOCKS, BASIS_SHOCKS:BASIS_SHOCKS,
+    defaultMarket:defaultMarket, parseDate:parseDate, daysBetween:daysBetween, tauYears:tauYears,
+    makeScenarios:makeScenarios, manualScenario:manualScenario, zeroScenario:zeroScenario,
+    evaluate:evaluate, rank:rank, shockList:shockList
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+/* CORE_END */
+</script>
+
+<script>
+/* UI_START */
+(function(){
+  "use strict";
+  var C = window.StressCore;
+  var state = {mode:"relative", scenarios:[], evals:[], top:[], selectedId:null, market:null, qty:null, limit:1000000};
+  try { var qm = new URLSearchParams(location.search).get("mode"); if(["relative","absolute","basis"].indexOf(qm) >= 0) state.mode = qm; } catch(e) {}
+  var $ = function(id){ return document.getElementById(id); };
+  var SVGNS = "http://www.w3.org/2000/svg";
+
+  function num(v, d){ var x = Number(v); return isFinite(x) ? x : (d||0); }
+  function esc(s){ return String(s).replace(/[&<>"']/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]; }); }
+  function money(v){
+    var a = Math.abs(v);
+    var sign = v < 0 ? "−" : (v > 0 ? "+" : "");
+    if(a >= 1e9) return sign + "$" + (a/1e9).toFixed(2) + "bn";
+    if(a >= 1e6) return sign + "$" + (a/1e6).toFixed(2) + "m";
+    if(a >= 1e3) return sign + "$" + (a/1e3).toFixed(1) + "k";
+    return sign + "$" + a.toFixed(0);
+  }
+  function moneyAbs(v){ return money(v).replace(/^\+/, ""); }
+  function pct(v, d){ return (v*100).toFixed(d===undefined?2:d) + "%"; }
+  function signedMoney(v){ return (v>=0?"+":"") + money(v); }
+  function cls(v){ return v < 0 ? "loss" : (v > 0 ? "gain" : "muted"); }
+  function fmtBp(v){ return (v>=0?"+":"") + Number(v).toFixed(1) + " bp"; }
+
+  function initMarketTable(){
+    var exp = $("expiryRow");
+    var html = "";
+    C.TEN.forEach(function(t,j){
+      html += '<div class="field"><label for="exp_'+j+'">'+t+' expiry</label><input id="exp_'+j+'" type="date"></div>';
+    });
+    exp.innerHTML = html;
+
+    var mh = "<thead><tr><th>Index</th><th>Spot</th>";
+    C.TEN.forEach(function(t){ mh += "<th>"+t+" b</th>"; });
+    mh += "<th>DTE</th></tr></thead><tbody>";
+    var rows = "";
+    C.IDX.forEach(function(ix,i){
+      rows += "<tr><td>"+ix+' <span class="tag">'+C.NAMES[ix]+"</span></td>";
+      rows += '<td><input class="spot" id="spot_'+i+'" type="number" step="0.01" min="0"></td>';
+      C.TEN.forEach(function(t,j){
+        rows += '<td><input id="b_'+i+'_'+j+'" type="number" step="0.0001"></td>';
+      });
+      rows += '<td class="dim" id="dte_'+i+'">—</td></tr>';
+    });
+    $("marketTable").innerHTML = mh + rows + "</tbody>";
+
+    var qh = "<thead><tr><th>Index</th>";
+    C.TEN.forEach(function(t){ qh += "<th>"+t+"</th>"; });
+    qh += "<th>Δ CNY/pt</th></tr></thead><tbody>";
+    var qr = "";
+    C.IDX.forEach(function(ix,i){
+      qr += "<tr><td>"+ix+"</td>";
+      C.TEN.forEach(function(t,j){ qr += '<td><input id="q_'+i+'_'+j+'" type="number" step="1"></td>'; });
+      qr += '<td class="dim" id="qd_'+i+'">—</td></tr>';
+    });
+    $("qtyTable").innerHTML = qh + qr + "</tbody>";
+
+    var ms = "", mb = "";
+    C.IDX.forEach(function(ix,i){
+      ms += '<div><label>'+ix+" spot %</label><input id=\"ms_"+i+"\" type=\"number\" step=\"0.5\" value=\"0\"></div>";
+      mb += '<div><label>'+ix+" Δb bp</label><input id=\"mb_"+i+"\" type=\"number\" step=\"5\" value=\"0\"></div>";
+    });
+    $("manualSpot").innerHTML = ms;
+    $("manualBp").innerHTML = mb;
+  }
+
+  function fillDefaults(){
+    var d = C.defaultMarket();
+    $("valuation").value = d.valuation;
+    $("fx").value = d.fx;
+    $("limit").value = d.limit;
+    $("severity").value = "1";
+    C.TEN.forEach(function(t,j){ $("exp_"+j).value = d.expiries[j]; });
+    C.IDX.forEach(function(ix,i){
+      $("spot_"+i).value = d.spots[i];
+      C.TEN.forEach(function(t,j){ $("b_"+i+"_"+j).value = d.borrows[i][j].toFixed(4); });
+    });
+    C.IDX.forEach(function(ix,i){
+      C.TEN.forEach(function(t,j){ $("q_"+i+"_"+j).value = "0"; });
+    });
+    $("q_1_0").value = "100";
+    $("q_1_1").value = "-100";
+    updateDTE();
+    updateExposurePreview();
+  }
+
+  function readMarket(){
+    var valuation = $("valuation").value;
+    if(!C.parseDate(valuation)) throw new Error("Valuation date is required.");
+    var fx = num($("fx").value, 0);
+    if(!(fx > 0)) throw new Error("FX must be positive.");
+    var limit = Math.max(0, num($("limit").value, 0));
+    var expiries = [], spots = [], borrows = [];
+    C.TEN.forEach(function(t,j){
+      var e = $("exp_"+j).value;
+      if(!C.parseDate(e)) throw new Error(t + " expiry is required.");
+      try { C.tauYears(valuation,e); } catch(err){ throw new Error(t + ": " + err.message); }
+      expiries.push(e);
+    });
+    C.IDX.forEach(function(ix,i){
+      var s = num($("spot_"+i).value, 0);
+      if(!(s > 0)) throw new Error(ix + " spot must be positive.");
+      spots.push(s);
+      var row = [];
+      C.TEN.forEach(function(t,j){ row.push(num($("b_"+i+"_"+j).value, 0)); });
+      borrows.push(row);
+    });
+    return {valuation:valuation, fx:fx, limit:limit, expiries:expiries, spots:spots, borrows:borrows};
+  }
+
+  function readQty(){
+    var q = [];
+    C.IDX.forEach(function(ix,i){
+      var row = [];
+      C.TEN.forEach(function(t,j){ row.push(num($("q_"+i+"_"+j).value, 0)); });
+      q.push(row);
+    });
+    return q;
+  }
+
+  function updateDTE(){
+    var val = $("valuation").value;
+    if(!C.parseDate(val)){ return; }
+    C.IDX.forEach(function(ix,i){
+      var dtes = [];
+      C.TEN.forEach(function(t,j){
+        var e = $("exp_"+j).value;
+        try { dtes.push(Math.round(C.tauYears(val,e)*365)); } catch(err){ dtes.push("—"); }
+      });
+      $("dte_"+i).textContent = dtes.join("/");
+    });
+    var d0 = $("exp_0").value;
+    try { $("dtePill").textContent = "M1 " + Math.round(C.tauYears(val,d0)*365) + "d"; } catch(err){ $("dtePill").textContent = "—"; }
+  }
+
+  function updateExposurePreview(){
+    try{
+      var market = readMarket(), qty = readQty();
+      var gross = 0, netDelta = 0;
+      C.IDX.forEach(function(ix,i){
+        var delta = 0;
+        C.TEN.forEach(function(t,j){
+          var q = qty[i][j], tau = C.tauYears(market.valuation, market.expiries[j]);
+          var f0 = market.spots[i]*(1-market.borrows[i][j]/100*tau);
+          gross += Math.abs(q*C.MULT[ix]*f0/market.fx);
+          delta += q*C.MULT[ix];
+        });
+        $("qd_"+i).textContent = (delta>=0?"+":"") + delta.toLocaleString() + " CNY/pt";
+        netDelta += delta;
+      });
+      $("exposurePreview").innerHTML = "Gross <b class='accent'>" + money(gross) + "</b> · net Δ <b class='"+(netDelta<0?"loss":"gain")+"'>" + (netDelta>=0?"+":"") + netDelta.toLocaleString() + " CNY/pt</b>";
+    }catch(err){ $("exposurePreview").textContent = "—"; }
+  }
+
+  function setModeNote(){
+    var notes = {
+      relative: "Relative Borrow: Δb = b₀ × relative shock × cross-index shape × severity. This is the same shape family as the Python core-relative grid.",
+      absolute: "Absolute Borrow: Δb = Δbp/10,000 × cross-index shape × severity. Spot is a relative return. This is the absolute group you asked for.",
+      basis: "Basis bp → Borrow: q is spot-relative futures basis bp. For each leg Δb(bp) = −q/τ; then the full model is repriced. Do not add this to an absolute Borrow shock."
+    };
+    $("modeNote").textContent = notes[state.mode];
+  }
+
+  function populateSelectors(){
+    var shockSel = $("shockPreset");
+    var currentShock = shockSel.value || "all";
+    var shocks = C.shockList(state.mode);
+    var html = '<option value="all">All presets (' + shocks.length + ')</option>';
+    shocks.forEach(function(s){ html += '<option value="'+esc(s.key)+'">'+esc(s.label)+'</option>'; });
+    shockSel.innerHTML = html;
+    if([].some.call(shockSel.options, function(o){ return o.value===currentShock; })) shockSel.value = currentShock;
+
+    var crossSel = $("crossPreset");
+    var currentCross = crossSel.value || "all";
+    var ch = '<option value="all">All cross shapes (' + C.CROSS.length + ')</option>';
+    C.CROSS.forEach(function(c){ ch += '<option value="'+esc(c.key)+'">'+esc(c.label)+'</option>'; });
+    crossSel.innerHTML = ch;
+    if([].some.call(crossSel.options, function(o){ return o.value===currentCross; })) crossSel.value = currentCross;
+
+    $("sevLabel").value = "× " + $("severity").value;
+    setModeNote();
+  }
+
+  function filteredScenarios(all){
+    var shock = $("shockPreset").value;
+    var cross = $("crossPreset").value;
+    return all.filter(function(sc){
+      if(shock !== "all" && sc.shockKey !== shock) return false;
+      if(cross !== "all" && sc.crossKey !== cross) return false;
+      return true;
+    });
+  }
+
+  function run(){
+    $("error").className = "error";
+    try{
+      var market = readMarket();
+      var qty = readQty();
+      var all = C.makeScenarios(state.mode, market, num($("severity").value,1));
+      var scs = filteredScenarios(all);
+      if(!scs.length) throw new Error("No scenarios match the selected preset/cross filters.");
+      state.market = market; state.qty = qty; state.limit = market.limit;
+      state.scenarios = scs;
+      state.evals = scs.map(function(sc){ return {scenario:sc, result:C.evaluate(market,qty,sc)}; });
+      state.top = C.rank(state.evals, 10);
+      var keep = state.selectedId && state.evals.some(function(e){ return e.scenario.id===state.selectedId; });
+      state.selectedId = keep ? state.selectedId : state.top[0].scenario.id;
+      $("scenarioCount").textContent = scs.length.toLocaleString() + " scenarios · " + all.length.toLocaleString() + " in full grid";
+      renderAll();
+    }catch(err){
+      var box = $("error");
+      box.textContent = err.message;
+      box.className = "error show";
+    }
+  }
+
+  function runManual(){
+    $("error").className = "error";
+    try{
+      var market = readMarket(), qty = readQty();
+      var spot = [], bp = [];
+      C.IDX.forEach(function(ix,i){ spot.push(num($("ms_"+i).value,0)); bp.push(num($("mb_"+i).value,0)); });
+      var sc = C.manualScenario(market, spot, bp);
+      var res = C.evaluate(market, qty, sc);
+      state.market = market; state.qty = qty; state.limit = market.limit;
+      state.scenarios = [sc]; state.evals = [{scenario:sc,result:res}]; state.top = [state.evals[0]]; state.selectedId = "manual";
+      $("scenarioCount").textContent = "1 manual scenario";
+      renderAll();
+    }catch(err){
+      var box = $("error"); box.textContent = err.message; box.className = "error show";
+    }
+  }
+
+  function renderAll(){
+    var sel = state.evals.filter(function(e){ return e.scenario.id===state.selectedId; })[0] || state.top[0];
+    if(!sel) return;
+    state.selectedId = sel.scenario.id;
+    renderMetrics(sel);
+    renderTop();
+    renderSelected(sel);
+    renderMatrix(sel.result);
+    renderFactors(sel);
+    renderCurves(sel);
+    renderLegs(sel);
+  }
+
+  function renderMetrics(sel){
+    var r = sel.result, lim = state.limit;
+    $("mGross").textContent = moneyAbs(r.grossUsd);
+    $("mGrossSub").textContent = "sum |MV| · " + state.scenarios.length + " scenarios";
+    $("mNet").textContent = money(r.netUsd);
+    $("mNet").className = "v " + cls(r.netUsd);
+    $("mLoss").textContent = moneyAbs(r.stressLoss);
+    $("mLossSub").textContent = "at " + sel.scenario.id;
+    var util = lim > 0 ? r.stressLoss/lim : null;
+    $("mUtil").textContent = util===null ? "—" : (util*100).toFixed(1) + "%";
+    $("mUtil").className = "v " + (util===null ? "" : (util>1 ? "loss" : util>0.8 ? "warn" : "gain"));
+    $("mLimitSub").textContent = "limit " + moneyAbs(lim);
+    $("mBpv").textContent = (r.bpvUsd>=0?"+":"") + "$" + r.bpvUsd.toFixed(0);
+    $("mBpv").className = "v " + (r.bpvUsd<0 ? "accent" : "accent");
+    var worstDb = 0;
+    r.rows.forEach(function(x){ if(Math.abs(x.dbBp) > Math.abs(worstDb)) worstDb = x.dbBp; });
+    $("mDb").textContent = fmtBp(worstDb);
+    $("mDb").className = "v " + (worstDb>0 ? "loss" : (worstDb<0 ? "gain" : "muted"));
+  }
+
+  function renderTop(){
+    var h = "<thead><tr><th>#</th><th>Scenario</th><th>Loss USD</th><th>P&amp;L</th><th>% gross</th><th>Borrow</th></tr></thead><tbody>";
+    if(!state.top.length) h += '<tr><td colspan="6" class="empty">No results</td></tr>';
+    state.top.forEach(function(e,idx){
+      var sc=e.scenario, r=e.result;
+      var db = 0;
+      r.rows.forEach(function(x){ if(Math.abs(x.dbBp)>Math.abs(db)) db=x.dbBp; });
+      h += '<tr data-id="'+esc(sc.id)+'" class="'+(sc.id===state.selectedId?"sel":"")+'">'
+        + "<td>"+(idx+1)+"</td>"
+        + '<td><div class="sname" title="'+esc(sc.label)+'">'+esc(sc.label)+"</div></td>"
+        + '<td class="loss">'+moneyAbs(r.stressLoss)+"</td>"
+        + '<td class="'+cls(r.pnlUsd)+'">'+money(r.pnlUsd)+"</td>"
+        + "<td>"+(r.grossUsd? (r.stressLoss/r.grossUsd*100).toFixed(2):"—")+"%</td>"
+        + '<td class="'+(db>0?"loss":db<0?"gain":"muted")+'">'+fmtBp(db)+"</td></tr>";
+    });
+    h += "</tbody>";
+    $("topTable").innerHTML = h;
+    [].forEach.call($("topTable").querySelectorAll("tbody tr[data-id]"), function(tr){
+      tr.addEventListener("click", function(){ state.selectedId = tr.getAttribute("data-id"); renderAll(); });
+    });
+    $("rankHint").textContent = "ranked by full P&L · " + state.scenarios.length.toLocaleString() + " evaluated";
+  }
+
+  function renderSelected(sel){
+    var sc=sel.scenario, r=sel.result;
+    $("selectedMode").textContent = sc.mode.toUpperCase() + " · severity ×" + sc.severity;
+    var dbMax = 0;
+    r.rows.forEach(function(x){ if(Math.abs(x.dbBp)>Math.abs(dbMax)) dbMax=x.dbBp; });
+    var html = '<div class="selected-head"><div><h3>'+esc(sc.label)+'</h3><div class="meta">'+esc(sc.id)+'</div></div>'
+      + '<div style="text-align:right"><div class="k" style="font-size:9.5px;color:var(--dim);letter-spacing:.6px">P&amp;L</div>'
+      + '<div class="'+cls(r.pnlUsd)+'" style="font-size:22px;font-weight:750;font-variant-numeric:tabular-nums">'+money(r.pnlUsd)+'</div></div></div>'
+      + '<table class="data"><tbody>'
+      + '<tr><td class="muted">Stress loss</td><td class="loss">'+moneyAbs(r.stressLoss)+'</td></tr>'
+      + '<tr><td class="muted">Spot factor</td><td class="'+cls(r.spotPnlUsd)+'">'+money(r.spotPnlUsd)+'</td></tr>'
+      + '<tr><td class="muted">Borrow revaluation</td><td class="'+cls(r.borrowPnlUsd)+'">'+money(r.borrowPnlUsd)+'</td></tr>'
+      + '<tr><td class="muted">Interaction</td><td class="'+cls(r.interPnlUsd)+'">'+money(r.interPnlUsd)+'</td></tr>'
+      + '<tr><td class="muted">Residual</td><td class="'+cls(r.residualUsd)+'">'+money(r.residualUsd)+'</td></tr>'
+      + '<tr><td class="muted">BPV × Δb</td><td>'+money(r.rows.reduce(function(a,x){return a+x.approx;},0))+'</td></tr>'
+      + '<tr><td class="muted">Worst Borrow Δ</td><td class="'+(dbMax>0?"loss":dbMax<0?"gain":"muted")+'">'+fmtBp(dbMax)+'</td></tr>'
+      + '</tbody></table>'
+      + '<div class="callout"><b>Read-through.</b> Full revaluation is the P&amp;L number. BPV is a first-order proxy: long futures have negative BPV, so a positive Borrow move loses. The spot factor uses base Borrow; Borrow factor uses base spot; the cross term is the interaction. Residual should be near zero.</div>';
+    $("selectedBody").innerHTML = html;
+  }
+
+  function renderMatrix(r){
+    var h = "<thead><tr><th></th>";
+    C.TEN.forEach(function(t){ h += "<th>"+t+"</th>"; });
+    h += "<th>Total</th></tr></thead><tbody>";
+    C.IDX.forEach(function(ix,i){
+      h += '<tr><td class="idx">'+ix+'</td>';
+      C.TEN.forEach(function(t,j){ h += '<td class="'+cls(r.matrix[i][j])+'">'+money(r.matrix[i][j])+"</td>"; });
+      h += '<td class="'+cls(r.byIndex[i].pnl)+'" style="border-color:#263746">'+money(r.byIndex[i].pnl)+"</td></tr>";
+    });
+    h += '<tr><td class="idx">Total</td>';
+    C.TEN.forEach(function(t,j){ h += '<td class="'+cls(r.byTenor[j].pnl)+'" style="border-color:#263746">'+money(r.byTenor[j].pnl)+"</td>"; });
+    h += '<td class="'+cls(r.pnlUsd)+'" style="border-color:#2e4658">'+money(r.pnlUsd)+"</td></tr></tbody>";
+    $("matrix").innerHTML = h;
+  }
+
+  function renderFactors(sel){
+    var r=sel.result;
+    var vals = [
+      {key:"Spot", v:r.spotPnlUsd, cls:"accent"},
+      {key:"Borrow", v:r.borrowPnlUsd, cls:r.borrowPnlUsd<0?"neg":"pos"},
+      {key:"Interaction", v:r.interPnlUsd, cls:r.interPnlUsd<0?"neg":"pos"}
+    ];
+    var maxAbs = Math.max(1, Math.abs(vals[0].v), Math.abs(vals[1].v), Math.abs(vals[2].v));
+    var h = '<div class="factor-list">';
+    vals.forEach(function(x){
+      var w = Math.min(100, Math.abs(x.v)/maxAbs*100);
+      h += '<div class="factor-row"><div class="fl">'+x.key+'</div><div class="factor-track"><div class="factor-fill '+x.cls+'" style="width:'+w.toFixed(1)+'%"></div></div><div class="fv '+cls(x.v)+'">'+money(x.v)+'</div></div>';
+    });
+    h += '</div>';
+    h += '<div class="callout" style="margin-top:14px"><b>IR-BPV check.</b> Portfolio BPV '+((r.bpvUsd>=0?"+":"")+'$'+r.bpvUsd.toFixed(0))+'/bp; BPV×Δb '+money(r.rows.reduce(function(a,x){return a+x.approx;},0))+' vs full Borrow revaluation '+money(r.borrowPnlUsd)+'. Residual '+money(r.residualUsd)+'.</div>';
+    $("factorBody").innerHTML = h;
+  }
+
+  function renderCurves(sel){
+    var sc=sel.scenario, r=sel.result;
+    var host = $("curves");
+    host.innerHTML = "";
+    C.IDX.forEach(function(ix,i){
+      var card=document.createElement("div"); card.className="curve-card";
+      var head=document.createElement("div"); head.className="ch";
+      head.innerHTML = "<span>"+ix+" · "+C.NAMES[ix]+"</span><span>"+fmtBp((r.rows[i*4].b1-r.rows[i*4].b0)*10000)+" M1</span>";
+      card.appendChild(head);
+      var svg=document.createElementNS(SVGNS,"svg"); svg.setAttribute("viewBox","0 0 260 120"); svg.setAttribute("preserveAspectRatio","none");
+      var base=[], str=[];
+      for(var j=0;j<4;j++){
+        var row=r.rows[i*4+j]; base.push(row.b0*100); str.push(row.b1*100);
+      }
+      var all=base.concat(str);
+      var mn=Math.min.apply(null,all), mx=Math.max.apply(null,all);
+      if(mx-mn<1e-9){ mx+=0.05; mn-=0.05; }
+      var pad=(mx-mn)*0.18; mn-=pad; mx+=pad;
+      var x0=34, x1=246, y0=12, y1=95;
+      function X(j){ return x0+(x1-x0)*j/3; }
+      function Y(v){ return y1-(v-mn)/(mx-mn)*(y1-y0); }
+      function path(arr){ return arr.map(function(v,j){ return (j?"L":"M")+X(j).toFixed(1)+","+Y(v).toFixed(1); }).join(" "); }
+      var g=document.createElementNS(SVGNS,"g");
+      [0,1,2,3].forEach(function(j){
+        var ln=document.createElementNS(SVGNS,"line"); ln.setAttribute("x1",X(j)); ln.setAttribute("x2",X(j)); ln.setAttribute("y1",y0); ln.setAttribute("y2",y1); ln.setAttribute("stroke","#17242e"); ln.setAttribute("stroke-width","1"); g.appendChild(ln);
+        var tx=document.createElementNS(SVGNS,"text"); tx.setAttribute("x",X(j)); tx.setAttribute("y","112"); tx.setAttribute("text-anchor","middle"); tx.setAttribute("fill","#5d6b7b"); tx.setAttribute("font-size","9"); tx.textContent=C.TEN[j]; g.appendChild(tx);
+      });
+      [-1,1].forEach(function(k){
+        var tx=document.createElementNS(SVGNS,"text"); tx.setAttribute("x","4"); tx.setAttribute("y",k<0?y0+6:y1); tx.setAttribute("fill","#5d6b7b"); tx.setAttribute("font-size","8"); tx.textContent=(k<0?mx.toFixed(1):mn.toFixed(1))+"%"; g.appendChild(tx);
+      });
+      var p1=document.createElementNS(SVGNS,"path"); p1.setAttribute("d",path(base)); p1.setAttribute("fill","none"); p1.setAttribute("stroke","#627386"); p1.setAttribute("stroke-width","1.4"); p1.setAttribute("stroke-dasharray","4 3"); g.appendChild(p1);
+      var p2=document.createElementNS(SVGNS,"path"); p2.setAttribute("d",path(str)); p2.setAttribute("fill","none"); p2.setAttribute("stroke","#39c6f4"); p2.setAttribute("stroke-width","2"); g.appendChild(p2);
+      [0,1,2,3].forEach(function(j){
+        var c1=document.createElementNS(SVGNS,"circle"); c1.setAttribute("cx",X(j)); c1.setAttribute("cy",Y(base[j])); c1.setAttribute("r","2.2"); c1.setAttribute("fill","#627386"); g.appendChild(c1);
+        var c2=document.createElementNS(SVGNS,"circle"); c2.setAttribute("cx",X(j)); c2.setAttribute("cy",Y(str[j])); c2.setAttribute("r","2.6"); c2.setAttribute("fill","#39c6f4"); g.appendChild(c2);
+      });
+      svg.appendChild(g); card.appendChild(svg); host.appendChild(card);
+    });
+  }
+
+  function renderLegs(sel){
+    var r=sel.result;
+    var h = "<thead><tr><th>Index</th><th>Tenor</th><th>Lots</th><th>Base F</th><th>Stress F</th><th>Δb bp</th><th>MV USD</th><th>BPV USD/bp</th><th>P&amp;L USD</th></tr></thead><tbody>";
+    r.rows.forEach(function(x){
+      h += '<tr class="'+(x.qty===0?"dim":"")+'"><td>'+x.index+'</td><td>'+x.tenor+'</td><td>'+x.qty.toLocaleString()+'</td><td>'+x.F0.toFixed(2)+'</td><td>'+x.F1.toFixed(2)+'</td><td class="'+(x.dbBp>0?"loss":x.dbBp<0?"gain":"muted")+'">'+x.dbBp.toFixed(1)+'</td><td>'+money(x.mv)+'</td><td>'+x.bpv.toFixed(2)+'</td><td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td></tr>';
+    });
+    h += "</tbody>";
+    $("legTable").innerHTML = h;
+    $("legHint").textContent = "Full revaluation · " + r.rows.length + " legs";
+  }
+
+  function exportCsv(){
+    if(!state.evals.length){ return; }
+    var head = ["scenario_id","mode","spot_shape","borrow_shock","cross_shape","severity","spot_pct","gross_usd","net_usd","pnl_usd","spot_pnl_usd","borrow_pnl_usd","interaction_usd","residual_usd","stress_loss_usd","bpv_usd_per_bp","cny_pnl"];
+    var lines = [head.join(",")];
+    state.evals.forEach(function(e){
+      var sc=e.scenario, r=e.result;
+      var vals = [sc.id, sc.mode, sc.spotLabel, sc.shockLabel, sc.crossLabel, sc.severity, sc.spot.join("|"), r.grossUsd, r.netUsd, r.pnlUsd, r.spotPnlUsd, r.borrowPnlUsd, r.interPnlUsd, r.residualUsd, r.stressLoss, r.bpvUsd, r.cny];
+      lines.push(vals.map(function(v){ var s=String(v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }).join(","));
+    });
+    var blob = new Blob(["\ufeff"+lines.join("\n")], {type:"text/csv;charset=utf-8"});
+    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="stress_scenarios.csv"; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function bind(){
+    $("run").addEventListener("click", run);
+    $("runManual").addEventListener("click", runManual);
+    $("export").addEventListener("click", exportCsv);
+    $("reset").addEventListener("click", function(){ fillDefaults(); state.selectedId=null; populateSelectors(); run(); });
+    $("clearQty").addEventListener("click", function(){
+      C.IDX.forEach(function(ix,i){ C.TEN.forEach(function(t,j){ $("q_"+i+"_"+j).value="0"; }); });
+      updateExposurePreview();
+    });
+    [].forEach.call($("modeTabs").querySelectorAll(".tab"), function(btn){
+      btn.addEventListener("click", function(){
+        [].forEach.call($("modeTabs").querySelectorAll(".tab"), function(b){ b.classList.remove("active"); });
+        btn.classList.add("active");
+        state.mode = btn.getAttribute("data-mode");
+        populateSelectors();
+        run();
+      });
+    });
+    ["shockPreset","crossPreset","severity"].forEach(function(id){ $(id).addEventListener("change", function(){ $("sevLabel").value="× "+$("severity").value; run(); }); });
+    ["valuation","fx","limit"].forEach(function(id){ $(id).addEventListener("input", function(){ updateDTE(); updateExposurePreview(); }); });
+    C.IDX.forEach(function(ix,i){
+      $("spot_"+i).addEventListener("input", updateExposurePreview);
+      C.TEN.forEach(function(t,j){ $("b_"+i+"_"+j).addEventListener("input", updateExposurePreview); });
+    });
+    C.TEN.forEach(function(t,j){ $("exp_"+j).addEventListener("input", function(){ updateDTE(); updateExposurePreview(); }); });
+    C.IDX.forEach(function(ix,i){
+      C.TEN.forEach(function(t,j){ $("q_"+i+"_"+j).addEventListener("input", updateExposurePreview); });
+    });
+  }
+
+  function boot(){
+    initMarketTable();
+    fillDefaults();
+    bind();
+    [].forEach.call($("modeTabs").querySelectorAll(".tab"), function(b){ b.classList.toggle("active", b.getAttribute("data-mode")===state.mode); });
+    populateSelectors();
+    run();
+  }
+
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
+/* UI_END */
+</script>
+</body>
+</html>

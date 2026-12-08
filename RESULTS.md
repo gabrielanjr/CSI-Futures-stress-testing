@@ -84,6 +84,11 @@ Coverage / 覆盖范围:
 
 Saved evidence / 保存证据: `outputs/validation/unittest_py314.log`, `outputs/validation/unittest_py312.log`, `outputs/validation/environment.txt`, `outputs/validation/scenario_counts.txt`.
 
+HTML dashboard validation / HTML 面板验证: `node tests\dashboard_smoke.js` → **10/10 passed** (Node 24.18.0). The dashboard was also opened in Microsoft Edge and switched through Relative / Absolute / Basis tabs with no JavaScript errors. These are separate front-end model tests; they do not change the Python test count.
+
+HTML 面板验证：`node tests\dashboard_smoke.js` → **10/10 通过**（Node 24.18.0）。另在 Microsoft Edge 中打开并切换相对 / 绝对 / 基差三个标签，无 JavaScript 错误。这是独立的前端模型测试，不计入 Python 测试数。
+
+
 ## 3. Scenario counts actually generated / 实际生成的情景数
 
 ```text

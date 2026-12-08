@@ -17,6 +17,11 @@ outputs/
 # Generated source bundle (rebuild with PowerShell if needed)
 python_source_bundle.txt
 
+# Browser automation / dashboard test artifacts
+dashboard/_edge_profile/
+dashboard/_script*.js
+dashboard/*.tmp
+
 # OS / editor
 .DS_Store
 Thumbs.db

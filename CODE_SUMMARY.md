@@ -2,7 +2,7 @@
 
 项目根目录：`D:\quant\if_futures_stress`  
 源码汇总：[`python_source_bundle.txt`](python_source_bundle.txt)  
-共 14 个 Python 文件、约 5,000 行（含空行与注释），只用 Python 标准库。
+共 14 个 Python 文件、约 5,000 行（含空行与注释），只用 Python 标准库。另有一个独立的 `dashboard/index.html` 单文件前端。
 
 这份导读按“数据流”解释代码，不替代源码。完整源码按文件顺序放在 `python_source_bundle.txt`，每个文件前有分隔标题，可直接搜索 `# FILE n/14: ifstress/xxx.py` 跳转。
 
@@ -399,12 +399,29 @@ init              写空模板和模板目录
 - 全部非 custom 模板可构造
 - 自定义现货 β 放大 P&L
 - 现货浮亏不制造期货保证金缺口
+- HTML 面板另有 10 项独立 Node 测试（`tests/dashboard_smoke.js`）
 
 实际结果：Python 3.14.6 下 26/26 通过（1.129 秒）；Python 3.12.10 下 26/26 通过（1.189 秒）。详见 [`RESULTS.md`](RESULTS.md)。
 
 ---
 
-## 10. 阅读源码的建议顺序
+## 10. HTML 面板 / Standalone dashboard
+
+`dashboard/index.html` 是单文件、离线的可视化面板，不是 Python 包的一部分：
+
+- 直接双击打开，或 `start dashboard\index.html`；无服务器、无 npm、无网络。
+- 可编辑 4 个现货、4 个到期日、16 个年化 Borrow、16 个带方向手数。
+- 三个模式：相对 Borrow、绝对 Borrow、基差 bp → Borrow；另有逐指数手动 spot/Borrow 覆盖。
+- 计算口径：`F=S(1-bτ)`、`MV=lots*mult*F/FX`、`BPV=-MV/10000*τ`；归因为 spot + Borrow + 交互 + 残差。
+- 输出：最差 10、选中情景矩阵、Borrow 曲线、归因、逐腿明细、全部情景 CSV。
+- 面板刻意不含费用/保证金/历史回放/反向规模；这些用 Python CLI。
+- 模型测试：`node tests/dashboard_smoke.js`（10 项，覆盖零冲击、BPV、相对/绝对 Borrow、基差换算、排序等）。
+
+面板使用模型价，不与 CLI 的报价桥接逐分对齐；这是有意的简化。
+
+---
+
+## 11. 阅读源码的建议顺序
 
 1. `pricing.py`：先把 tau、模型价、Borrow、桥接、股息桶看懂。
 2. `config.py`：看 `build_market_state` 如何把 JSON 变成 16 腿快照。
@@ -417,7 +434,7 @@ init              写空模板和模板目录
 
 ---
 
-## 11. 已明确的边界
+## 12. 已明确的边界
 
 - 行情、历史 CSV、底层因子示例均为 `SYNTHETIC`，不是真实市场观察。
 - 本机没有 Python 3.6.10 解释器；只做了 3.6 语法兼容检查，未做真实 3.6 运行时验证。
