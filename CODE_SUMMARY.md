@@ -452,9 +452,10 @@ init              写空模板和模板目录
 
 - 6 张表：`ReadMe`、`Inputs`、`Dashboard`、`Scenarios`、`LegDetail`、`CurveData`。
 - 三种网格：相对 Borrow 561 条、绝对 Borrow 781 条、基差 bp → Borrow 451 条；另有手动单情景。
-- 公式：`F0=S0(1-b0τ)`、`F1=S1(1-(b0+Δb)τ)`、`P&L=q*M*(F1-F0)/FX`、`MV=q*M*F0/FX`、`BPV=-MV/10000*τ`。
-- 输出最差 10（点击下钻）、选中情景、4×4 损益矩阵、Borrow 曲线、归因、16 腿明细、CSV 导出。
+- 持仓口径：股票库存 USDm + 期货名义 USDm；`net_delta = stock + futures notional`，净 Bias = 净 Delta / 股票绝对值。
+- 公式：`F0=S0(1-b0τ)`、`F1=S1(1-(b0+Δb)τ)`、`spot P&L = net_delta × spot`、`borrow P&L = -futures_notional × τ × Δb`、`BPV=-futures_notional/10000*τ`。
+- 输出最差 10（点击下钻）、选中情景、4×4 期货 + Stock 列损益矩阵、Borrow 曲线、归因、20 腿明细（4 股票 + 16 期货）、只读手数换算表、CSV 导出。
 - 源码：`excel/part1.bas`（表结构）、`part2.bas`（Dashboard/图表）、`part3.bas`（引擎/渲染）；合并版 `StressDashboard.bas`。
-- 验证：相对 561、绝对 781、基差 451；零冲击 P&L 0；IF M1 +50 bp 亏损 USD 33、BPV −1；导出 562 行；重置恢复 561 条。
+- 验证：相对 561（最差 −225,164；spot −180,000、Borrow −45,164）、绝对 781、基差 451；零冲击 P&L 0；手动 IF +50 bp +3,644（净期货空头）、BPV 72.88；导出 562 行；重置恢复 561 条。
 - 不含报价桥接、费用、保证金、历史回放、股息与反向规模；这些用 Python CLI。详见 `excel/README.md`。
 

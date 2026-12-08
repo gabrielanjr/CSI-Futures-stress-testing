@@ -81,8 +81,8 @@ Private Sub BuildDashboard()
     gStep = "dashboard kpi"
     Dim k As Long
     Dim labels As Variant
-    labels = Array("Gross USD", "Net USD", "Worst stress loss", "Limit utilisation", "Portfolio BPV", "Worst dB")
-    For k = 0 To 5
+    labels = Array("Gross USD", "Futures USD", "Worst stress loss", "Limit utilisation", "Net delta USD", "Net bias %", "Portfolio BPV")
+    For k = 0 To 6
         gStep = "dashboard kpi " & CStr(k)
         Dim c1 As Long, c2 As Long
         Dim rLabel As Range, rValue As Range, rCard As Range
@@ -160,23 +160,24 @@ Private Sub BuildDashboard()
     ' Matrix
     gStep = "dashboard matrix"
     ws.Range("A25").Value = "P&L matrix (USD)"
-    SectionBar ws.Range("A25:F25")
+    SectionBar ws.Range("A25:G25")
     ws.Range("A26").Value = "Index"
     ws.Range("B26").Value = "M1"
     ws.Range("C26").Value = "M2"
     ws.Range("D26").Value = "Q1"
     ws.Range("E26").Value = "Q2"
-    ws.Range("F26").Value = "Total"
-    FormatHeader ws.Range("A26:F26")
+    ws.Range("F26").Value = "Stock"
+    ws.Range("G26").Value = "Total"
+    FormatHeader ws.Range("A26:G26")
     ws.Range("A27").Value = "IH"
     ws.Range("A28").Value = "IF"
     ws.Range("A29").Value = "IC"
     ws.Range("A30").Value = "IM"
     ws.Range("A31").Value = "Total"
-    ws.Range("B27:F31").NumberFormat = "#,##0;[Red]-#,##0"
-    ws.Range("A27:F31").Borders.LineStyle = xlContinuous
-    ws.Range("A27:F31").Borders.Color = RGB(226, 232, 240)
-    ws.Range("A31:F31").Font.Bold = True
+    ws.Range("B27:G31").NumberFormat = "#,##0;[Red]-#,##0"
+    ws.Range("A27:G31").Borders.LineStyle = xlContinuous
+    ws.Range("A27:G31").Borders.Color = RGB(226, 232, 240)
+    ws.Range("A31:G31").Font.Bold = True
 
     ' Attribution
     gStep = "dashboard attribution"
@@ -228,7 +229,7 @@ Private Sub BuildLegDetail()
     ws.Columns("J:L").ColumnWidth = 13
 
     ws.Range("A1:L1").Merge
-    ws.Range("A1").Value = "Selected scenario - 16 legs"
+    ws.Range("A1").Value = "Selected scenario - stock and futures exposures"
     ws.Range("A1").Font.Size = 16
     ws.Range("A1").Font.Bold = True
     ws.Range("A1").Font.Color = vbWhite
@@ -238,12 +239,12 @@ Private Sub BuildLegDetail()
 
     ws.Range("A3").Value = "Scenario: -"
     ws.Range("A3").Font.Bold = True
-    ws.Range("A4").Value = "Full revaluation; BPV is a first-order proxy. Negative P&L is red."
+    ws.Range("A4").Value = "Spot uses net delta; Borrow uses futures notional. Negative P&L is red."
     ws.Range("A4").Font.Size = 9
     ws.Range("A4").Font.Color = RGB(100, 116, 139)
 
     Dim hdr As Variant
-    hdr = Array("Index", "Tenor", "Lots", "Base F", "Stress F", "dB bp", "MV USD", "BPV USD/bp", "P&L USD", "Spot", "Borrow", "Interaction")
+    hdr = Array("Index", "Kind", "Qty / lots", "Base F", "Stress F", "dB bp", "Notional USDm", "BPV USD/bp", "P&L USD", "Spot", "Borrow", "Interaction")
     Dim c As Long
     For c = 0 To UBound(hdr)
         ws.Cells(5, c + 1).Value = hdr(c)
@@ -253,22 +254,25 @@ Private Sub BuildLegDetail()
     ws.Range("A5:L5").Font.Color = RGB(71, 85, 105)
     ws.Range("A5:L5").Font.Size = 8.5
 
-    ws.Range("C6:C21").NumberFormat = "0"
-    ws.Range("D6:F21").NumberFormat = "#,##0.00"
-    ws.Range("G6:I21").NumberFormat = "#,##0.00;[Red]-#,##0.00"
-    ws.Range("J6:L21").NumberFormat = "#,##0.00;[Red]-#,##0.00"
-    ws.Range("A6:L21").Borders.LineStyle = xlContinuous
-    ws.Range("A6:L21").Borders.Color = RGB(226, 232, 240)
-    ws.Range("A23").Value = "Total"
-    ws.Range("A23").Font.Bold = True
-    ws.Range("I23").Formula = "=SUM(I6:I21)"
-    ws.Range("G23").Formula = "=SUM(G6:G21)"
-    ws.Range("H23").Formula = "=SUM(H6:H21)"
-    ws.Range("I23").NumberFormat = "#,##0.00;[Red]-#,##0.00"
-    ws.Range("A23:I23").Borders.LineStyle = xlContinuous
-    ws.Range("A23:I23").Borders.Color = RGB(148, 163, 184)
+    ws.Range("C6:C25").NumberFormat = "0"
+    ws.Range("D6:F25").NumberFormat = "#,##0.00"
+    ws.Range("G6:G25").NumberFormat = "#,##0.00;[Red]-#,##0.00"
+    ws.Range("H6:I25").NumberFormatLocal = "[$-409]$#,##0"
+    ws.Range("J6:L25").NumberFormatLocal = "[$-409]$#,##0"
+    ws.Range("A6:L25").Borders.LineStyle = xlContinuous
+    ws.Range("A6:L25").Borders.Color = RGB(226, 232, 240)
+    ws.Range("A27").Value = "Total"
+    ws.Range("A27").Font.Bold = True
+    ws.Range("I27").Formula = "=SUM(I6:I25)"
+    ws.Range("J27").Formula = "=SUM(J6:J25)"
+    ws.Range("K27").Formula = "=SUM(K6:K25)"
+    ws.Range("G27").Formula = "=SUM(G6:G25)"
+    ws.Range("H27").Formula = "=SUM(H6:H25)"
+    ws.Range("I27").NumberFormatLocal = "[$-409]$#,##0"
+    ws.Range("A27:L27").Borders.LineStyle = xlContinuous
+    ws.Range("A27:L27").Borders.Color = RGB(148, 163, 184)
 
-    With ws.Range("I6:I21").FormatConditions.Add(xlCellValue, xlLess, "0")
+    With ws.Range("I6:I25").FormatConditions.Add(xlCellValue, xlLess, "0")
         .Font.Color = RGB(220, 38, 38)
     End With
     ws.Tab.Color = RGB(100, 116, 139)
@@ -327,13 +331,16 @@ Private Sub LoadDefaults()
     b(4, 1) = 7.4999: b(4, 2) = 8.0001: b(4, 3) = 8.5: b(4, 4) = 8#
     shInputs.Range("B14:E17").Value = b
 
-    Dim q(1 To 4, 1 To 4) As Double
-    q(2, 1) = 100
-    q(2, 2) = -100
-    shInputs.Range("B21:E24").Value = q
+    Dim st(1 To 4) As Double
+    st(2) = 10#
+    shInputs.Range("B21:B24").Value = Application.WorksheetFunction.Transpose(st)
 
-    shInputs.Range("B27:E27").Value = 0
-    shInputs.Range("B28:E28").Value = 0
+    Dim fn(1 To 4, 1 To 4) As Double
+    fn(2, 1) = -4#
+    fn(2, 2) = -5#
+    shInputs.Range("B28:E31").Value = fn
+
+    shInputs.Range("B60:E61").Value = 0
 
     shDash.Range("B5").Value = "Relative"
     shDash.Range("D5").Value = "All"

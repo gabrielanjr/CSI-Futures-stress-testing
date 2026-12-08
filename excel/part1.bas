@@ -33,7 +33,10 @@ Public Type MarketState
     expiry(1 To 4) As Date
     spot(1 To 4) As Double
     b0(1 To 4, 1 To 4) As Double
-    qty(1 To 4, 1 To 4) As Double
+    stock(1 To 4) As Double
+    futNotional(1 To 4, 1 To 4) As Double
+    netDelta(1 To 4) As Double
+    netBiasPct(1 To 4) As Double
 End Type
 
 Public Type EvalResult
@@ -133,13 +136,13 @@ Private Sub BuildReadMe()
         "", _
         "1. QUICK START", _
         "   Enable macros when Excel asks. Go to Inputs, edit valuation date, FX, limit, expiries, spots,", _
-        "   Borrow and lot positions. Go to Dashboard, choose mode / preset / cross / severity, click Run stress.", _
+        "   Borrow, stock inventory and futures notional. Go to Dashboard, choose mode / preset / cross / severity, click Run stress.", _
         "", _
         "2. TABS", _
         "   Dashboard  - control panel, KPI cards, worst 10, selected scenario, P&L matrix, attribution, curves.", _
-        "   Inputs     - market snapshot and 16 signed lot positions; the only sheet you need to edit.", _
+        "   Inputs     - market snapshot, stock inventory and 16 futures notionals; the only sheet you need to edit.", _
         "   Scenarios  - full evaluated scenario table, sorted by P&L ascending; click a Dashboard row to drill down.", _
-        "   LegDetail  - 16 legs of the selected scenario, base/stress price, delta Borrow, MV, BPV, P&L.", _
+        "   LegDetail  - 20 legs (4 stock + 16 futures), base/stress price, delta Borrow, MV, BPV, P&L.", _
         "   CurveData  - chart source data (base and stressed Borrow by index and tenor).", _
         "", _
         "3. THREE SHOCK LANGUAGES", _
@@ -154,12 +157,12 @@ Private Sub BuildReadMe()
         "4. FORMULAS", _
         "   tau = (expiry - valuation) / 365   (ACT/365, no negative DTE).", _
         "   F0 = S0 * (1 - b0*tau);  F1 = S0*(1+s) * (1 - (b0+db)*tau).", _
-        "   P&L USD = lots * multiplier * (F1 - F0) / FX.", _
-        "   MV USD  = lots * multiplier * F0 / FX;  BPV = -signed MV / 10000 * tau.", _
-        "   Spot factor = qty*mult*(S1-S0)*(1-b0*tau)/FX.", _
-        "   Borrow factor = qty*mult*(-S0*tau*db)/FX.", _
-        "   Interaction = qty*mult*(-(S1-S0)*tau*db)/FX.", _
-        "   Spot + Borrow + Interaction + residual = total P&L.  Full revaluation is authoritative.", _
+        "   Net delta USDm = stock inventory USDm + sum of futures notional USDm.", _
+        "   Spot P&L USD = net delta USDm * spot return * 1,000,000.", _
+        "   Borrow P&L USD = -futures notional USDm * tau * db * 1,000,000.", _
+        "   BPV USD/bp = -futures notional USDm * tau / 10000 * 1,000,000.", _
+        "   Total P&L = spot on net delta + borrow on futures notional.", _
+        "   The lots table is a reference conversion only; it is not an input and is not used by the engine.", _
         "", _
         "5. WHAT IT DOES NOT DO", _
         "   It uses model prices, not the Python CLI's market-quote bridge; results can differ by quote basis.", _
@@ -176,8 +179,8 @@ Private Sub BuildReadMe()
         "   dashboard/index.html                      standalone browser version", _
         "", _
         "7. VALIDATION", _
-        "   The VBA engine mirrors the HTML model tests: zero shock, BPV sign, absolute +50bp, relative -10%,", _
-        "   basis q/tau conversion, relative spot, full-revaluation reconciliation and ranking." _
+        "   Checks: zero shock, BPV sign, absolute +50bp, relative -10%, basis q/tau conversion,", _
+        "   net delta = stock + futures notional, and spot P&L on net delta." _
     )
 
     WriteReadLines ws, 5, lines1
@@ -205,14 +208,15 @@ End Sub
 ' ---------------------------------------------------------------------------
 Private Sub BuildInputs()
     Dim ws As Worksheet
+    Dim i As Long, j As Long, r As Long
     Set ws = shInputs
     ws.Cells.Clear
     ws.Columns("A:A").ColumnWidth = 24
-    ws.Columns("B:E").ColumnWidth = 14
-    ws.Columns("F:F").ColumnWidth = 3
+    ws.Columns("B:B").ColumnWidth = 16
+    ws.Columns("C:F").ColumnWidth = 14
 
     ws.Range("A1:F1").Merge
-    ws.Range("A1").Value = "Market snapshot and positions"
+    ws.Range("A1").Value = "Market snapshot, stock inventory and futures notional"
     ws.Range("A1").Font.Size = 16
     ws.Range("A1").Font.Bold = True
     ws.Range("A1").Font.Color = vbWhite
@@ -228,7 +232,7 @@ Private Sub BuildInputs()
     ws.Range("C5").Value = 1000000
     ws.Range("C3").NumberFormat = "yyyy-mm-dd"
     ws.Range("C4").NumberFormat = "0.0000"
-    ws.Range("C5").NumberFormat = "$#,##0"
+    ws.Range("C5").NumberFormatLocal = "[$-409]$#,##0"
     ws.Range("C3:C5").Interior.Color = RGB(254, 249, 195)
     ws.Range("C3:C5").Borders.LineStyle = xlContinuous
     ws.Range("C3:C5").Borders.Color = RGB(203, 213, 225)
@@ -256,70 +260,148 @@ Private Sub BuildInputs()
     ws.Range("A16").Value = "IC"
     ws.Range("A17").Value = "IM"
 
-    ws.Range("A19").Value = "Positions (lots, long + / short -)"
+    ws.Range("A19").Value = "Stock inventory (USDm, long + / short -)"
     ws.Range("A19").Font.Bold = True
     ws.Range("A19").Font.Color = RGB(13, 148, 136)
     ws.Range("A20").Value = "Index"
-    ws.Range("B20").Value = "M1"
-    ws.Range("C20").Value = "M2"
-    ws.Range("D20").Value = "Q1"
-    ws.Range("E20").Value = "Q2"
+    ws.Range("B20").Value = "Stock USDm"
     ws.Range("A21").Value = "IH"
     ws.Range("A22").Value = "IF"
     ws.Range("A23").Value = "IC"
     ws.Range("A24").Value = "IM"
 
-    ws.Range("A26").Value = "Manual shock (only Mode = Manual)"
+    ws.Range("A26").Value = "Index futures notional (USDm, long + / short -)"
     ws.Range("A26").Font.Bold = True
     ws.Range("A26").Font.Color = RGB(13, 148, 136)
-    ws.Range("A27").Value = "Spot return %"
-    ws.Range("A28").Value = "Borrow delta bp"
-    ws.Range("B27").Value = 0
-    ws.Range("C27").Value = 0
-    ws.Range("D27").Value = 0
-    ws.Range("E27").Value = 0
-    ws.Range("B28").Value = 0
-    ws.Range("C28").Value = 0
-    ws.Range("D28").Value = 0
-    ws.Range("E28").Value = 0
+    ws.Range("A27").Value = "Index"
+    ws.Range("B27").Value = "M1"
+    ws.Range("C27").Value = "M2"
+    ws.Range("D27").Value = "Q1"
+    ws.Range("E27").Value = "Q2"
+    ws.Range("F27").Value = "Total"
+    ws.Range("A28").Value = "IH"
+    ws.Range("A29").Value = "IF"
+    ws.Range("A30").Value = "IC"
+    ws.Range("A31").Value = "IM"
 
-    ws.Range("A30").Value = "Status"
-    ws.Range("A30").Font.Bold = True
-    ws.Range("B30").Value = "Ready."
-    ws.Range("B30").Font.Color = RGB(71, 85, 105)
+    ws.Range("A33").Value = "Net delta bias = stock inventory + futures notional (auto)"
+    ws.Range("A33").Font.Bold = True
+    ws.Range("A33").Font.Color = RGB(13, 148, 136)
+    ws.Range("A34").Value = "Index"
+    ws.Range("B34").Value = "Stock USDm"
+    ws.Range("C34").Value = "Futures USDm"
+    ws.Range("D34").Value = "Net USDm"
+    ws.Range("E34").Value = "Net bias %"
+    ws.Range("A35").Value = "IH"
+    ws.Range("A36").Value = "IF"
+    ws.Range("A37").Value = "IC"
+    ws.Range("A38").Value = "IM"
+
+    ws.Range("A40").Value = "Futures notional to lots (reference only, not an input)"
+    ws.Range("A40").Font.Bold = True
+    ws.Range("A40").Font.Color = RGB(13, 148, 136)
+    ws.Range("A41").Value = "Index"
+    ws.Range("B41").Value = "Tenor"
+    ws.Range("C41").Value = "Base F"
+    ws.Range("D41").Value = "Multiplier"
+    ws.Range("E41").Value = "Exact lots"
+    ws.Range("F41").Value = "Rounded lots"
+
+    ws.Range("A59").Value = "Manual shock (only Mode = Manual)"
+    ws.Range("A59").Font.Bold = True
+    ws.Range("A59").Font.Color = RGB(13, 148, 136)
+    ws.Range("A60").Value = "Spot return %"
+    ws.Range("A61").Value = "Borrow delta bp"
+    ws.Range("B60:E61").Value = 0
+
+    ws.Range("A63").Value = "Status"
+    ws.Range("A63").Font.Bold = True
+    ws.Range("B63").Value = "Ready."
+    ws.Range("B63").Font.Color = RGB(71, 85, 105)
 
     Dim rng As Range
-    Set rng = ws.Range("A8:E10")
+    Set rng = ws.Range("A8:E8")
     FormatHeader rng
+    ws.Range("A9:A10").Interior.Color = RGB(241, 245, 249)
+    ws.Range("A9:A10").Font.Color = RGB(71, 85, 105)
+    ws.Range("A9:A10").Font.Bold = True
+    ws.Range("A9:A10").Borders.LineStyle = xlContinuous
+    ws.Range("A9:A10").Borders.Color = RGB(203, 213, 225)
     Set rng = ws.Range("A13:E13")
     FormatHeader rng
-    Set rng = ws.Range("A20:E20")
+    Set rng = ws.Range("A20:B20")
+    FormatHeader rng
+    Set rng = ws.Range("A27:F27")
+    FormatHeader rng
+    Set rng = ws.Range("A34:E34")
+    FormatHeader rng
+    Set rng = ws.Range("A41:F41")
     FormatHeader rng
 
     ws.Range("B9:E9").NumberFormat = "yyyy-mm-dd"
     ws.Range("B10:E10").NumberFormat = "#,##0.00"
     ws.Range("B14:E17").NumberFormat = "0.0000"
-    ws.Range("B21:E24").NumberFormat = "0"
-    ws.Range("B27:E28").NumberFormat = "0.00"
+    ws.Range("B21:B24").NumberFormat = "#,##0.00;[Red]-#,##0.00"
+    ws.Range("B28:F31").NumberFormat = "#,##0.00;[Red]-#,##0.00"
+    ws.Range("B35:E38").NumberFormat = "#,##0.00;[Red]-#,##0.00"
+    ws.Range("E35:E38").NumberFormat = "0.00%;[Red]-0.00%"
+    ws.Range("C42:F57").NumberFormat = "#,##0.00"
+    ws.Range("B60:E61").NumberFormat = "0.00"
+
     ws.Range("B9:E10").Interior.Color = RGB(254, 249, 195)
     ws.Range("B14:E17").Interior.Color = RGB(254, 249, 195)
-    ws.Range("B21:E24").Interior.Color = RGB(254, 249, 195)
-    ws.Range("B27:E28").Interior.Color = RGB(254, 249, 195)
+    ws.Range("B21:B24").Interior.Color = RGB(254, 249, 195)
+    ws.Range("B28:E31").Interior.Color = RGB(254, 249, 195)
+    ws.Range("B60:E61").Interior.Color = RGB(254, 249, 195)
     ws.Range("B9:E10").Borders.LineStyle = xlContinuous
     ws.Range("B14:E17").Borders.LineStyle = xlContinuous
-    ws.Range("B21:E24").Borders.LineStyle = xlContinuous
-    ws.Range("B27:E28").Borders.LineStyle = xlContinuous
+    ws.Range("B21:B24").Borders.LineStyle = xlContinuous
+    ws.Range("B28:F31").Borders.LineStyle = xlContinuous
+    ws.Range("B35:E38").Borders.LineStyle = xlContinuous
+    ws.Range("B60:E61").Borders.LineStyle = xlContinuous
+
+    ' Auto formulas: futures total, net delta and net bias.
+    For i = 1 To 4
+        ws.Cells(27 + i, 6).Formula = "=SUM(B" & CStr(27 + i) & ":E" & CStr(27 + i) & ")"
+        ws.Cells(34 + i, 2).Formula = "=B" & CStr(20 + i)
+        ws.Cells(34 + i, 3).Formula = "=F" & CStr(27 + i)
+        ws.Cells(34 + i, 4).Formula = "=B" & CStr(34 + i) & "+C" & CStr(34 + i)
+        ws.Cells(34 + i, 5).Formula = "=IF(B" & CStr(34 + i) & "=0,0,D" & CStr(34 + i) & "/ABS(B" & CStr(34 + i) & "))"
+    Next i
+
+    ' Reference-only lots conversion table.
+    r = 41
+    For i = 1 To 4
+        For j = 1 To 4
+            r = r + 1
+            ws.Cells(r, 1).Value = Choose(i, "IH", "IF", "IC", "IM")
+            ws.Cells(r, 2).Value = Choose(j, "M1", "M2", "Q1", "Q2")
+            ws.Cells(r, 3).Formula = "=" & ws.Cells(10, i + 1).Address(False, False) & _
+                "*(1-" & ws.Cells(13 + i, j + 1).Address(False, False) & "/100*(" & _
+                ws.Cells(9, j + 1).Address(False, False) & "-$C$3)/365)"
+            ws.Cells(r, 4).Value = IIf(i <= 2, 300, 200)
+            ws.Cells(r, 5).Formula = "=" & ws.Cells(27 + i, j + 1).Address(False, False) & _
+                "*1000000/(" & CStr(IIf(i <= 2, 300, 200)) & "*C" & CStr(r) & ")"
+            ws.Cells(r, 6).Formula = "=ROUND(E" & CStr(r) & ",0)"
+        Next j
+    Next i
+
     ws.Tab.Color = RGB(13, 148, 136)
 
-    ws.Range("A32").Value = "Notes"
-    ws.Range("A32").Font.Bold = True
-    ws.Range("A33").Value = "Yellow cells are editable. Borrow is annualised %, decimal (4.0 = 4.0%)."
-    ws.Range("A34").Value = "DTE uses ACT/365; an expiry on or before the valuation date is rejected."
-    ws.Range("A35").Value = "Positions are lots, not notional. Multipliers: IH/IF 300, IC/IM 200 CNY/point."
-    ws.Range("A36").Value = "Manual spot is a relative return; manual Borrow delta is parallel across tenors."
-    ws.Range("A33:A36").Font.Size = 9
-    ws.Range("A33:A36").Font.Color = RGB(100, 116, 139)
-    ws.Range("A33:A36").WrapText = True
+    ws.Range("A65").Value = "Notes"
+    ws.Range("A65").Font.Bold = True
+    ws.Range("A66").Value = "Yellow cells are editable. Borrow is annualised %, decimal (4.0 = 4.0%)."
+    ws.Range("A67").Value = "Stock inventory and futures notional are USD millions, signed (long + / short -)."
+    ws.Range("A68").Value = "Net delta bias is automatic: stock inventory + futures notional for each index."
+    ws.Range("A69").Value = "It is the spot-stress exposure: spot P&L = net delta x spot return."
+    ws.Range("A70").Value = "Lots table is reference only; it is not used by the engine and is not an input."
+    ws.Range("A71").Value = "Manual spot is a relative return; manual Borrow delta is parallel across tenors."
+    ws.Range("A66:A71").Font.Size = 9
+    ws.Range("A66:A71").Font.Color = RGB(100, 116, 139)
+    ws.Range("A66:A71").WrapText = True
+    For i = 66 To 71
+        ws.Range("A" & CStr(i) & ":F" & CStr(i)).Merge
+    Next i
 End Sub
 
 ' ---------------------------------------------------------------------------

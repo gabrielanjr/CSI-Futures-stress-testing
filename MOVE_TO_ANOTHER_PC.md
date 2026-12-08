@@ -30,6 +30,8 @@ if_futures_stress/
 ├─ excel/                     # 独立 Excel VBA 面板
 │  ├─ CSI_Futures_Stress_Dashboard.xlsm  # 可直接打开的宏工作簿
 │  ├─ README.md               # 输入、公式、宏安全与验证
+│  ├─ dashboard.pdf / inputs.pdf          # 一页式面板与输入示例
+│  ├─ part1.bas–part3.bas     # VBA 源码
 │  ├─ screenshot.png          # 预览图
 │  ├─ dashboard.pdf           # 单页面板 PDF
 │  ├─ scenarios_export.csv    # 示例导出（562 行）
@@ -77,7 +79,7 @@ if_futures_stress/
 - **所有业务代码在 `ifstress/`**，入口是 `ifstress/cli.py`，也可以用 `python -m ifstress`。
 - **测试在 `tests/test_acceptance.py`**；HTML 面板模型测试在 `tests/dashboard_smoke.js`。
 - **HTML 面板代码在 `dashboard/index.html`**，是独立前端，不参与 Python 包导入；双击即可打开。
-- **Excel VBA 面板在 `excel/`**，业务逻辑在 `excel/part1.bas`–`part3.bas`；日常使用直接打开 `.xlsm`，不需要导入代码。
+- **Excel VBA 面板在 `excel/`**，业务逻辑在 `excel/part1.bas`–`part3.bas`；日常使用直接打开 `.xlsm`，不需要导入代码。Excel 里持仓以 **USDm 股票库存 + USDm 期货名义**输入，净 Delta 自动计算；手数表只读，不参与计算。
 - **`config/` 不是代码**，是运行时参数；改参数不需要改 Python。
 - **`templates/`、`data/`、`examples/`** 是输入样例和说明。
 - **`outputs/` 是结果**，可随时删除或换目录，不影响运行。

@@ -275,22 +275,23 @@ At the verified 45-pack size: gross USD 90,006,540; worst loss USD 992,624 / CNY
 start excel\CSI_Futures_Stress_Dashboard.xlsm
 ```
 
-The workbook was rebuilt, saved and reopened several times with Excel 16.0 COM. It contains 6 sheets (`ReadMe`, `Inputs`, `Dashboard`, `Scenarios`, `LegDetail`, `CurveData`) and the dashboard `Worksheet_SelectionChange` event for click drill-down. Validation actually run:
+The workbook was rebuilt, saved and reopened several times with Excel 16.0 COM. It contains 6 sheets (`ReadMe`, `Inputs`, `Dashboard`, `Scenarios`, `LegDetail`, `CurveData`) and the dashboard `Worksheet_SelectionChange` event for click drill-down. Positions are entered as signed **USDm stock inventory + USDm futures notional**; the workbook derives net delta and applies spot shocks to net delta. Validation actually run:
 
 | Check | Result |
 |---|---|
-| Relative grid | 561 rows; top `relative:parallel_up:m100:large_amp`, P&L USD −84,875 |
-| Absolute grid | 781 rows; top `absolute:parallel_up:m800:large_amp`, P&L USD −136,921 |
-| Basis grid | 451 rows; top `basis:zero:crash`, P&L USD −11,982 |
+| Relative grid | 561 rows; top `relative:crash:m100:large_amp`, P&L USD −225,164 (spot −180,000, Borrow −45,164) |
+| Absolute grid | 781 rows; top `absolute:crash:m800:large_amp`, P&L USD −252,877 |
+| Basis grid | 451 rows; top `basis:crash:qp400:large_amp`, P&L USD −630,000 |
 | Manual zero shock | 1 row; P&L 0, loss 0 |
-| Manual IF M1 +50 bp | 1 row; P&L USD −33; BPV −1 |
+| Manual IF +50 bp | 1 row; P&L USD +3,644; BPV USD 72.88 (net futures short) |
+| Net delta table | IF stock 10.00 + futures −9.00 = net +1.00 USDm; bias 10.00% |
 | Worst-10 drill-down | rank 5 selection updates the selected scenario |
 | Export | `scenarios_export.csv`, 562 lines including header |
 | Reset | rebuilds 561 relative scenarios |
 
-The workbook uses model prices `F=S(1−bτ)` and does not include the quote bridge, fees, margin, historical replay, dividends or reverse sizing. It is a manual what-if and communication tool, not the authoritative risk engine.
+The workbook uses model prices `F=S(1−bτ)` and USDm stock/futures notionals; spot P&L uses net delta, Borrow P&L uses futures notional, and the lots table is reference-only. It does not include the quote bridge, fees, margin, historical replay, dividends or reverse sizing. It is a manual what-if and communication tool, not the authoritative risk engine.
 
-工作簿用 Excel 16.0 COM 多次重建、保存、重开；包含 6 张表与 Dashboard 点击下钻事件。上表为实际验证结果。工作簿使用模型价 `F=S(1−bτ)`，不含报价桥接、费用、保证金、历史回放、股息与反向规模；它是手动 what-if 与沟通工具，不是权威风险引擎。
+工作簿用 Excel 16.0 COM 多次重建、保存、重开；包含 6 张表与 Dashboard 点击下钻事件。持仓以 USDm 股票库存与期货名义输入，现货损益按净 Delta 计算，Borrow 损益按期货名义计算，手数表只读。上表为实际验证结果。工作簿使用模型价 `F=S(1−bτ)`，不含报价桥接、费用、保证金、历史回放、股息与反向规模；它是手动 what-if 与沟通工具，不是权威风险引擎。
 
 
 ## 5. Additional checks actually run / 其他实际运行检查

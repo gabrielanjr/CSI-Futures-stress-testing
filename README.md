@@ -66,13 +66,13 @@ The dashboard is a single self-contained HTML file for manual what-if work: edit
 
 ### Optional Excel VBA dashboard / 可选 Excel VBA 面板
 
-Open [`excel/CSI_Futures_Stress_Dashboard.xlsm`](excel/CSI_Futures_Stress_Dashboard.xlsm), click **Enable Content**, go to **Dashboard**, choose a mode and click **Run stress**. It is a self-contained model-price workbook: no Python, server or data feed. It covers relative Borrow (561 scenarios), absolute Borrow (781), basis-bp-to-Borrow (451) and a manual single scenario, with worst-10 drill-down, P&L matrix, Borrow curves, attribution, BPV and a 16-leg detail sheet.
+Open [`excel/CSI_Futures_Stress_Dashboard.xlsm`](excel/CSI_Futures_Stress_Dashboard.xlsm), click **Enable Content**, go to **Dashboard**, choose a mode and click **Run stress**. It is a self-contained model-price workbook: no Python, server or data feed. Positions are entered as signed **USDm stock inventory** and **USDm index-futures notional**; the workbook derives net delta and applies spot shocks to that net delta. It covers relative Borrow (561 scenarios), absolute Borrow (781), basis-bp-to-Borrow (451) and a manual single scenario, with worst-10 drill-down, P&L matrix, Borrow curves, attribution, BPV, a reference-only lots table and a 20-leg detail sheet (4 stock + 16 futures).
 
 ![Excel dashboard](excel/screenshot.png)
 
 The Excel workbook deliberately excludes the quote bridge, historical replay, fees, margin, dividends and reverse sizing; use the CLI for those. See [excel/README.md](excel/README.md) for inputs, formulas, validation and macro-security notes.
 
-打开 [`excel/CSI_Futures_Stress_Dashboard.xlsm`](excel/CSI_Futures_Stress_Dashboard.xlsm)，点击 **启用内容**，进入 **Dashboard**，选择模式后点击 **Run stress**。它是自包含的模型价工作簿，不需要 Python、服务器或行情源；覆盖相对 Borrow（561 条）、绝对 Borrow（781 条）、基差 bp→Borrow（451 条）与手动单情景，含最差 10 下钻、损益矩阵、Borrow 曲线、归因、BPV 与 16 腿明细表。
+打开 [`excel/CSI_Futures_Stress_Dashboard.xlsm`](excel/CSI_Futures_Stress_Dashboard.xlsm)，点击 **启用内容**，进入 **Dashboard**，选择模式后点击 **Run stress**。它是自包含的模型价工作簿，不需要 Python、服务器或行情源。持仓以带符号的 **USDm 股票库存**与 **USDm 股指期货名义本金**输入，工作簿自动计算净 Delta，并把现货冲击施加在净 Delta 上；覆盖相对 Borrow（561 条）、绝对 Borrow（781 条）、基差 bp→Borrow（451 条）与手动单情景，含最差 10 下钻、损益矩阵、Borrow 曲线、归因、BPV、只读手数换算表与 20 腿明细（4 条股票 + 16 条期货）。
 
 Excel 工作簿刻意不含报价桥接、历史回放、费用、保证金、股息与反向规模；这些请用 CLI。输入、公式、验证与宏安全说明见 [excel/README.md](excel/README.md)。
 
@@ -363,7 +363,7 @@ if_futures_stress/
   excel/
     CSI_Futures_Stress_Dashboard.xlsm  README.md  screenshot.png
     part1.bas  part2.bas  part3.bas  StressDashboard.bas
-    StressDashboard_run.bas  dashboard.pdf  scenarios_export.csv
+    StressDashboard_run.bas  dashboard.pdf  inputs.pdf  scenarios_export.csv
   tests/
     __init__.py  test_acceptance.py  dashboard_smoke.js
   outputs/

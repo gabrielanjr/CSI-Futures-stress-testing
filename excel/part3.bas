@@ -63,6 +63,9 @@ Private Sub ReadMarket(ByRef m As MarketState)
     Dim i As Long, j As Long
     On Error GoTo bad
 
+    Trace "read header"
+    Trace "types " & TypeName(shInputs.Range("C3").Value) & "/" & TypeName(shInputs.Range("C4").Value) & "/" & TypeName(shInputs.Range("C5").Value)
+    Trace "types2 " & TypeName(shInputs.Range("B21").Value) & "/" & TypeName(shInputs.Range("B28").Value) & "/" & TypeName(shInputs.Range("B9").Value)
     m.valuation = CDate(shInputs.Range("C3").Value)
     m.fx = CDbl(shInputs.Range("C4").Value)
     m.limit = CDbl(shInputs.Range("C5").Value)
@@ -77,12 +80,25 @@ Private Sub ReadMarket(ByRef m As MarketState)
     Next j
 
     For i = 1 To N_IDX
+        Trace "read index " & CStr(i)
         m.spot(i) = CDbl(shInputs.Cells(10, i + 1).Value)
         If m.spot(i) <= 0 Then Err.Raise vbObjectError + 101, "Inputs", "Spot for " & IdxName(i) & " must be positive."
+        Trace "spot ok " & CStr(i) & "=" & CStr(m.spot(i))
+        m.stock(i) = CDbl(shInputs.Cells(20 + i, 2).Value)
+        Trace "stock ok " & CStr(i) & "=" & CStr(m.stock(i))
+        m.netDelta(i) = m.stock(i)
         For j = 1 To N_TEN
+            Trace "b " & CStr(i) & "," & CStr(j)
             m.b0(i, j) = CDbl(shInputs.Cells(13 + i, j + 1).Value) / 100#
-            m.qty(i, j) = CDbl(shInputs.Cells(20 + i, j + 1).Value)
+            Trace "fut " & CStr(i) & "," & CStr(j)
+            m.futNotional(i, j) = CDbl(shInputs.Cells(27 + i, j + 1).Value)
+            m.netDelta(i) = m.netDelta(i) + m.futNotional(i, j)
         Next j
+        If Abs(m.stock(i)) > 0# Then
+            m.netBiasPct(i) = m.netDelta(i) / Abs(m.stock(i))
+        Else
+            m.netBiasPct(i) = 0#
+        End If
     Next i
     gMarket = m
     Exit Sub
@@ -379,9 +395,9 @@ Private Sub GenerateScenarios(ByRef m As MarketState)
 
     If mode = "MANUAL" Then
         For i = 1 To 4
-            spotPct(i) = CDbl(shInputs.Cells(27, i + 1).Value)
+            spotPct(i) = CDbl(shInputs.Cells(60, i + 1).Value)
             For j = 1 To 4
-                dbBp(i, j) = CDbl(shInputs.Cells(28, i + 1).Value)
+                dbBp(i, j) = CDbl(shInputs.Cells(61, i + 1).Value)
             Next j
         Next i
         EmitScenario m, "Manual", "manual", "manual", "manual", 1#, spotPct, dbBp, "manual:one"
@@ -492,35 +508,33 @@ End Sub
 Private Function EvaluateScenario(ByRef m As MarketState, ByRef spotPct() As Double, ByRef dbBp() As Double) As EvalResult
     Dim r As EvalResult
     Dim i As Long, j As Long
-    Dim tau As Double, s0 As Double, s1 As Double, b0 As Double, db As Double
-    Dim f0 As Double, f1 As Double, q As Double, p As Double
-    Dim mv As Double
+    Dim tau As Double, s As Double, db As Double
+    Dim nf As Double, p As Double, spotLeg As Double
 
     For i = 1 To 4
-        s0 = m.spot(i)
-        s1 = s0 * (1# + spotPct(i) / 100#)
+        s = spotPct(i) / 100#
+        spotLeg = m.netDelta(i) * 1000000# * s
+        r.spot = r.spot + spotLeg
+        r.pnl = r.pnl + spotLeg
+        r.gross = r.gross + Abs(m.stock(i)) * 1000000#
+        r.net = r.net + m.stock(i) * 1000000#
+
         For j = 1 To 4
             tau = TauYears(m, j)
-            b0 = m.b0(i, j)
             db = dbBp(i, j) / 10000#
-            f0 = s0 * (1# - b0 * tau)
-            f1 = s1 * (1# - (b0 + db) * tau)
-            q = m.qty(i, j)
+            nf = m.futNotional(i, j) * 1000000#
 
-            p = q * Mult(i) * (f1 - f0) / m.fx
+            p = -nf * tau * db
             r.pnl = r.pnl + p
-            r.spot = r.spot + q * Mult(i) * (s1 - s0) * (1# - b0 * tau) / m.fx
-            r.borrow = r.borrow + q * Mult(i) * (-s0 * tau * db) / m.fx
-            r.inter = r.inter + q * Mult(i) * (-(s1 - s0) * tau * db) / m.fx
-
-            mv = q * Mult(i) * f0 / m.fx
-            r.bpv = r.bpv - mv / 10000# * tau
-            r.gross = r.gross + Abs(mv)
-            r.net = r.net + mv
+            r.borrow = r.borrow - nf * tau * db
+            r.bpv = r.bpv - nf / 10000# * tau
+            r.gross = r.gross + Abs(nf)
+            r.net = r.net + nf
 
             If Abs(dbBp(i, j)) > Abs(r.worstDb) Then r.worstDb = dbBp(i, j)
         Next j
     Next i
+    r.inter = 0#
     r.loss = -r.pnl
     If r.loss < 0 Then r.loss = 0#
     EvaluateScenario = r
@@ -580,20 +594,32 @@ Private Sub RenderDashboard(ByRef m As MarketState)
 
     If gSelectedRow < 2 Or gSelectedRow > gLastRow Then gSelectedRow = 2
 
-    ' KPI cards use the worst row
+    ' KPI cards use the worst row and the current net delta exposure.
+    Dim nd As Double, st As Double, fn As Double
+    Dim jj As Long
+    For r = 1 To N_IDX
+        nd = nd + m.netDelta(r) * 1000000#
+        st = st + Abs(m.stock(r)) * 1000000#
+        For jj = 1 To N_TEN
+            fn = fn + m.futNotional(r, jj) * 1000000#
+        Next jj
+    Next r
+
     shDash.Range("A9").Value = shScen.Cells(2, 34).Value
-    shDash.Range("C9").Value = shScen.Cells(2, 37).Value
+    shDash.Range("C9").Value = fn
     shDash.Range("E9").Value = shScen.Cells(2, 29).Value
     If m.limit > 0 Then shDash.Range("G9").Value = CDbl(shScen.Cells(2, 29).Value) / m.limit Else shDash.Range("G9").Value = 0
-    shDash.Range("I9").Value = shScen.Cells(2, 33).Value
-    shDash.Range("K9").Value = shScen.Cells(2, 35).Value
+    shDash.Range("I9").Value = nd
+    If st > 0# Then shDash.Range("K9").Value = nd / st Else shDash.Range("K9").Value = 0#
+    shDash.Range("M9").Value = shScen.Cells(2, 33).Value
 
     shDash.Range("A9").NumberFormatLocal = "[$-409]$#,##0"
     shDash.Range("C9").NumberFormatLocal = "[$-409]$#,##0"
     shDash.Range("E9").NumberFormatLocal = "[$-409]$#,##0"
     shDash.Range("G9").NumberFormat = "0.0%"
     shDash.Range("I9").NumberFormatLocal = "[$-409]$#,##0"
-    shDash.Range("K9").NumberFormat = "0"
+    shDash.Range("K9").NumberFormat = "0.0%"
+    shDash.Range("M9").NumberFormatLocal = "[$-409]$#,##0"
 
     RenderSelected m
     RenderMatrix m
@@ -622,7 +648,8 @@ Private Sub RenderSelected(ByRef m As MarketState)
     shDash.Range("J16").Value = borrow
     shDash.Range("M16").Value = inter
     shDash.Range("J17").Value = pnl - spot - borrow - inter
-    shDash.Range("M17").Value = bpv * CDbl(shScen.Cells(rowNo, 35).Value)
+    ' BPV x dB is leg-weighted; because P&L is linear in dB it equals the Borrow P&L.
+    shDash.Range("M17").Value = borrow
     shDash.Range("J18").Value = shScen.Cells(rowNo, 35).Value
     shDash.Range("M18").Value = shScen.Cells(rowNo, 7).Value
 
@@ -655,75 +682,98 @@ Private Sub RenderLegs(ByRef m As MarketState)
     Dim i As Long, j As Long, r As Long
     Dim spotPct(1 To 4) As Double
     Dim dbBp(1 To 4, 1 To 4) As Double
-    Dim s0 As Double, s1 As Double, tau As Double
+    Dim s As Double, tau As Double
     Dim b0 As Double, db As Double, f0 As Double, f1 As Double
-    Dim q As Double, mv As Double, bpv As Double
-    Dim p As Double, ps As Double, pb As Double, pi As Double
-    Dim totP As Double, totS As Double, totB As Double, totI As Double
+    Dim nf As Double, lots As Double, bpv As Double
+    Dim p As Double, ps As Double, pb As Double
+    Dim totP As Double, totS As Double, totB As Double
 
     ReadRow gSelectedRow, spotPct, dbBp
     shLeg.Range("A3").Value = "Scenario: " & shScen.Cells(gSelectedRow, 2).Value
-    shLeg.Range("A4").Value = "Full revaluation; BPV is a first-order proxy. Negative P&L is red."
-    shLeg.Range("A6:L21").ClearContents
+    shLeg.Range("A4").Value = "Spot uses net delta; Borrow uses futures notional. Negative P&L is red."
+    shLeg.Range("A6:L25").ClearContents
     r = 5
+
+    ' Stock inventory rows
     For i = 1 To 4
-        s0 = m.spot(i)
-        s1 = s0 * (1# + spotPct(i) / 100#)
+        r = r + 1
+        s = spotPct(i) / 100#
+        ps = m.stock(i) * 1000000# * s
+        shLeg.Cells(r, 1).Value = IdxName(i)
+        shLeg.Cells(r, 2).Value = "Stock"
+        shLeg.Cells(r, 3).Value = 0
+        shLeg.Cells(r, 4).Value = m.spot(i)
+        shLeg.Cells(r, 5).Value = m.spot(i) * (1# + s)
+        shLeg.Cells(r, 6).Value = 0
+        shLeg.Cells(r, 7).Value = m.stock(i)
+        shLeg.Cells(r, 8).Value = 0
+        shLeg.Cells(r, 9).Value = ps
+        shLeg.Cells(r, 10).Value = ps
+        shLeg.Cells(r, 11).Value = 0
+        shLeg.Cells(r, 12).Value = 0
+        If ps < 0 Then shLeg.Cells(r, 9).Font.Color = RGB(220, 38, 38)
+        totP = totP + ps
+        totS = totS + ps
+    Next i
+
+    ' Futures rows
+    For i = 1 To 4
+        s = spotPct(i) / 100#
         For j = 1 To 4
             r = r + 1
             tau = TauYears(m, j)
             b0 = m.b0(i, j)
             db = dbBp(i, j) / 10000#
-            f0 = s0 * (1# - b0 * tau)
-            f1 = s1 * (1# - (b0 + db) * tau)
-            q = m.qty(i, j)
-            mv = q * Mult(i) * f0 / m.fx
-            bpv = -mv / 10000# * tau
-            p = q * Mult(i) * (f1 - f0) / m.fx
-            ps = q * Mult(i) * (s1 - s0) * (1# - b0 * tau) / m.fx
-            pb = q * Mult(i) * (-s0 * tau * db) / m.fx
-            pi = q * Mult(i) * (-(s1 - s0) * tau * db) / m.fx
+            f0 = m.spot(i) * (1# - b0 * tau)
+            f1 = m.spot(i) * (1# + s) * (1# - (b0 + db) * tau)
+            nf = m.futNotional(i, j)
+            lots = nf * 1000000# / (Mult(i) * f0)
+            bpv = -nf * 1000000# / 10000# * tau
+            p = nf * 1000000# * (s - tau * db)
+            ps = nf * 1000000# * s
+            pb = -nf * 1000000# * tau * db
 
             shLeg.Cells(r, 1).Value = IdxName(i)
             shLeg.Cells(r, 2).Value = TenName(j)
-            shLeg.Cells(r, 3).Value = q
+            shLeg.Cells(r, 3).Value = lots
             shLeg.Cells(r, 4).Value = f0
             shLeg.Cells(r, 5).Value = f1
             shLeg.Cells(r, 6).Value = dbBp(i, j)
-            shLeg.Cells(r, 7).Value = mv
+            shLeg.Cells(r, 7).Value = nf
             shLeg.Cells(r, 8).Value = bpv
             shLeg.Cells(r, 9).Value = p
             shLeg.Cells(r, 10).Value = ps
             shLeg.Cells(r, 11).Value = pb
-            shLeg.Cells(r, 12).Value = pi
+            shLeg.Cells(r, 12).Value = 0
             If p < 0 Then shLeg.Cells(r, 9).Font.Color = RGB(220, 38, 38)
 
             totP = totP + p
             totS = totS + ps
             totB = totB + pb
-            totI = totI + pi
         Next j
     Next i
 
-    shLeg.Range("A23").Value = "Total"
-    shLeg.Range("I23").Value = totP
-    shLeg.Range("J23").Value = totS
-    shLeg.Range("K23").Value = totB
-    shLeg.Range("L23").Value = totI
-    shLeg.Range("D6:F21").NumberFormat = "0.00"
-    shLeg.Range("G6:H21").NumberFormatLocal = "[$-409]$#,##0"
-    shLeg.Range("I6:L23").NumberFormatLocal = "[$-409]$#,##0"
-    shLeg.Range("C6:C21").NumberFormat = "0"
+    shLeg.Range("A27").Value = "Total"
+    shLeg.Range("G27").Value = 0
+    shLeg.Range("I27").Value = totP
+    shLeg.Range("J27").Value = totS
+    shLeg.Range("K27").Value = totB
+    shLeg.Range("L27").Value = 0
+    shLeg.Range("C6:C25").NumberFormat = "#,##0.0"
+    shLeg.Range("D6:F25").NumberFormat = "0.00"
+    shLeg.Range("G6:G25").NumberFormat = "#,##0.00;[Red]-#,##0.00"
+    shLeg.Range("H6:I27").NumberFormatLocal = "[$-409]$#,##0"
+    shLeg.Range("J6:L27").NumberFormatLocal = "[$-409]$#,##0"
 End Sub
 
 Private Sub RenderMatrix(ByRef m As MarketState)
     Dim i As Long, j As Long
     Dim spotPct(1 To 4) As Double
     Dim dbBp(1 To 4, 1 To 4) As Double
-    Dim leg As Double, rowTot As Double, colTot(1 To 4) As Double, grand As Double
+    Dim leg As Double, rowTot As Double, colTot(1 To 4) As Double, grand As Double, stockTotal As Double
 
     ReadRow gSelectedRow, spotPct, dbBp
-    shDash.Range("B27:F31").ClearContents
+    shDash.Range("B27:G31").ClearContents
     For i = 1 To 4
         rowTot = 0#
         For j = 1 To 4
@@ -733,27 +783,27 @@ Private Sub RenderMatrix(ByRef m As MarketState)
             colTot(j) = colTot(j) + leg
             grand = grand + leg
         Next j
-        shDash.Cells(26 + i, 6).Value = rowTot
+        Dim stk As Double
+        stk = m.stock(i) * 1000000# * spotPct(i) / 100#
+        shDash.Cells(26 + i, 6).Value = stk
+        shDash.Cells(26 + i, 7).Value = rowTot + stk
+        stockTotal = stockTotal + stk
+        grand = grand + stk
     Next i
     For j = 1 To 4
         shDash.Cells(31, 1 + j).Value = colTot(j)
     Next j
-    shDash.Cells(31, 6).Value = grand
-    shDash.Range("B27:F31").NumberFormatLocal = "[$-409]$#,##0"
+    shDash.Cells(31, 6).Value = stockTotal
+    shDash.Cells(31, 7).Value = grand
+    shDash.Range("B27:G31").NumberFormatLocal = "[$-409]$#,##0"
 End Sub
 
 Private Function LegPnl(ByRef m As MarketState, ByVal i As Long, ByVal j As Long, _
                         ByRef spotPct() As Double, ByRef dbBp() As Double) As Double
-    Dim s0 As Double, s1 As Double, tau As Double
-    Dim b0 As Double, db As Double, f0 As Double, f1 As Double
-    s0 = m.spot(i)
-    s1 = s0 * (1# + spotPct(i) / 100#)
+    Dim tau As Double, db As Double
     tau = TauYears(m, j)
-    b0 = m.b0(i, j)
     db = dbBp(i, j) / 10000#
-    f0 = s0 * (1# - b0 * tau)
-    f1 = s1 * (1# - (b0 + db) * tau)
-    LegPnl = m.qty(i, j) * Mult(i) * (f1 - f0) / m.fx
+    LegPnl = m.futNotional(i, j) * 1000000# * (spotPct(i) / 100# - tau * db)
 End Function
 
 Private Sub RenderCurves(ByRef m As MarketState)
@@ -829,13 +879,13 @@ End Sub
 
 Public Sub SetStatus(ByVal msg As String, ByVal ok As Boolean)
     On Error Resume Next
-    shInputs.Range("B30").Value = msg
+    shInputs.Range("B63").Value = msg
     shDash.Range("A3").Value = msg
     If ok Then
-        shInputs.Range("B30").Font.Color = RGB(13, 148, 136)
+        shInputs.Range("B63").Font.Color = RGB(13, 148, 136)
         shDash.Range("A3").Font.Color = RGB(13, 148, 136)
     Else
-        shInputs.Range("B30").Font.Color = RGB(220, 38, 38)
+        shInputs.Range("B63").Font.Color = RGB(220, 38, 38)
         shDash.Range("A3").Font.Color = RGB(220, 38, 38)
     End If
     On Error GoTo 0
