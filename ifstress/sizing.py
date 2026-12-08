@@ -326,6 +326,14 @@ def sizing_report_lines(report):
                  "remaining budget %s." % (
                      report["verified_scale_integer"], fmt_usd(report["verified_gross_usd"]),
                      fmt_usd(report["verified_loss_usd"]), fmt_usd(report["remaining_budget_usd"])))
+    if report["best"]:
+        wr = report["best"]["worst_result"]
+        lines.append("Borrow exposure at worst: signed MV %s; BPV %s per +1 bp; "
+                     "worst reval %s (BPV approx %s)." % (
+                         fmt_usd(wr["borrow_mv_cny"] / report["fx_usdcny"]),
+                         fmt_usd(wr["borrow_bpv_cny"] / report["fx_usdcny"]),
+                         fmt_usd(wr["borrow_reval_pnl_cny"] / report["fx_usdcny"]),
+                         fmt_usd(wr["borrow_approx_pnl_cny"] / report["fx_usdcny"])))
     lines.append("Status: %s. Binding constraint at the next integer scale: %s" % (
         report["status"], report["binding"]))
     if report["best"]:

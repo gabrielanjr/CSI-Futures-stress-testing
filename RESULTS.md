@@ -1,4 +1,4 @@
-﻿# Validation record / 验证记录
+# Validation record / 验证记录
 
 This file records what was actually run on the delivery machine. It is deliberately separated from `README.md` so that a synthetic demonstration is never mistaken for an observed market result.
 
@@ -43,13 +43,13 @@ python -m unittest discover -v
 Observed / 实际结果:
 
 ```text
-Ran 19 tests in 0.767s   # saved log outputs\validation\unittest_py314.log
+Ran 26 tests in 1.129s   # saved log outputs\validation\unittest_py314.log
 OK
 ```
 
-The same suite under Python 3.12.10: `Ran 19 tests in 0.864s`, `OK`. Exit code 0.
+The same suite under Python 3.12.10: `Ran 26 tests in 1.189s`, `OK`. Exit code 0.
 
-同一套测试在 Python 3.12.10 下：`Ran 19 tests in 0.864s`，`OK`，退出码 0。
+同一套测试在 Python 3.12.10 下：`Ran 26 tests in 1.189s`，`OK`，退出码 0。
 
 Coverage / 覆盖范围:
 
@@ -74,6 +74,13 @@ Coverage / 覆盖范围:
 | 17 | `test_custom_spot_beta_scales_spot_pnl` | Custom spot β scaling |
 | 18 | `test_act365_tau` | ACT/365 and expired-contract error |
 | 19 | `test_spot_loss_does_not_create_futures_margin_gap` | Spot unrealized loss is not futures-account cash |
+| 20 | `test_absolute_group_count_is_195` | Exactly 195 absolute Borrow/basis scenarios |
+| 21 | `test_borrow_bpv_formula` | BPV = −signed MV/10000 × DTE/365 |
+| 22 | `test_zero_absolute_shock_is_zero` | Zero absolute shock is exactly zero |
+| 23 | `test_absolute_borrow_50bp_matches_bpv` | +50 bp revaluation vs BPV |
+| 24 | `test_relative_borrow_minus_10pct_is_minus_10pct_of_b` | 1M −10% = −10% of its own b |
+| 25 | `test_basis_spot_bp_is_converted_by_tau` | q bp of spot → −q/tau Borrow |
+| 26 | `test_spot_shock_in_absolute_set_is_relative` | Spot is a relative return |
 
 Saved evidence / 保存证据: `outputs/validation/unittest_py314.log`, `outputs/validation/unittest_py312.log`, `outputs/validation/environment.txt`, `outputs/validation/scenario_counts.txt`.
 
@@ -85,17 +92,18 @@ core + extensions:   13,501
 + 120 pairs x 2 x 3: 14,221
 + two 5^4 grids:     14,751
 all:                 15,471
+absolute group:        195 (separate, opt-in)
 ```
 
 A run with `--groups extensions --include-pairs --include-grids` produced 2,040 scenario rows with no duplicate-id error. The duplicate grid id found during testing was fixed by naming each grid combination `term_<combo>` / `spot_<combo>`.
 
 使用 `--groups extensions --include-pairs --include-grids` 实际运行 2,040 条情景，无重复 ID 报错。测试中发现的网格重复 ID 已通过 `term_<combo>` / `spot_<combo>` 命名修复。
 
-## 4. Four examples actually run / 四套实际运行示例
+## 4. Core examples plus absolute-shock example / 核心示例与绝对冲击示例
 
-All four directories below contain `screen_summary.txt` and CSV/HTML artifacts. Every price is from the synthetic snapshot `SYN-2026-12-04-1500`; FX is 6.7000. None is an observed history.
+All six result directories below (five examples plus the absolute reverse validation) contain `screen_summary.txt` and CSV artifacts (reverse also has HTML). Every price is from the synthetic snapshot `SYN-2026-12-04-1500`; FX is 6.7000. None is an observed history.
 
-以下四个目录均含 `screen_summary.txt` 与 CSV/HTML 产物。所有价格来自合成快照 `SYN-2026-12-04-1500`，FX 为 6.7000。没有任何一套是真实历史观察。
+以下六个结果目录（五套示例 + 绝对反向验证）均含 `screen_summary.txt` 与 CSV/HTML 产物。所有价格来自合成快照 `SYN-2026-12-04-1500`，FX 为 6.7000。没有任何一套是真实历史观察。
 
 ### 4.1 Hypothetical forward / 假设正向
 
@@ -214,6 +222,45 @@ python -m ifstress.cli reverse `
 Interpretation: adding 95 synthetic historical windows does not change the size because a direct roll-crowding extension is worse. The worst shock is a direct futures-points shock `−[80, −80, 0, 0]`, scaled by each index's spot, applied to M1/M2. This demonstrates why the scenario set, not just the 13,431 core grid, must be named in a reverse-sizing answer. The result is a verified integer size under the stated set, not a proof of global optimality.
 
 解读：加入 95 个合成历史窗口后规模不变，因为换月拥挤直接点数扩展更坏。最坏冲击是按各指数现货缩放、施加于 M1/M2 的直接期货点数冲击 `−[80, −80, 0, 0]`。这说明反向规模答案必须标明所用情景集，而不只是 13,431 核心网格。结果是给定情景集下的已验证整数规模，不是全局最优证明。
+
+### 4.5 Absolute Borrow/basis forward / 绝对 Borrow/基差正向
+
+```powershell
+python -m ifstress.cli forward `
+  --strategy spot_long_hedge_IF_M1 `
+  --notional-usd 10000000 --integer `
+  --scenario-set absolute `
+  --out-dir outputs\example_absolute_borrow
+```
+
+| Metric | Value |
+|---|---|
+| Scenarios | 195 absolute (separate from 13,431 core) |
+| Position | Long USD 10,000,000 IF spot / short 59 IF M1 |
+| Gross / net | USD 20,020,324 / USD −20,324 |
+| Worst loss | USD 222,886 / CNY 1,493,337 |
+| Worst scenario | `abs:basis:up_200:up_10` |
+| Shock | spot +10% relative; basis +200 bp of spot → Δb −5,214.3 bp |
+| Futures BPV | USD +38 per +1 bp (short futures) |
+| Borrow P&L | full reval USD −200,776; BPV approx USD −200,406; residual USD −370 |
+| Attribution | spot −2,032; borrow −200,776; interaction −20,078 USD |
+| Margin required / gap | CNY 8,056,340 / CNY 16,249,678 |
+
+Interpretation: this is an absolute-Borrow test, not a 200 bp Borrow test. A +200 bp *spot-relative* basis move on a 14-day contract converts to a −5,214 bp annualised Borrow change via `−q/tau`. The short futures hedge loses as futures richen; the long spot gains, but the net is still a loss because the hedge notional is slightly larger than the spot delta. The BPV line explains 99.8% of the Borrow revaluation; the residual is convexity and quote anchoring. The 195-scenario group is focused and should be used alongside, not instead of, the core grid and the underlying-factor extensions.
+
+解读：这是绝对 Borrow 测试，不是“Borrow 只动 200 bp”的测试。14 天合约上“现货相对基差 +200 bp”按 `−q/tau` 换算为年化 Borrow −5,214 bp。期货走强使空头套保亏损；现货多头盈利，但套保名义略大于现货 delta，净额仍亏。BPV 解释了约 99.8% 的 Borrow 重估，残差来自凸性与报价锚定。195 条是聚焦组，应与核心网格及底层因子扩展并用，而不是替代它们。
+
+### 4.6 Absolute Borrow/basis reverse / 绝对 Borrow/基差反向
+
+```powershell
+python -m ifstress.cli reverse --strategy spot_long_hedge_IF_M1 `
+  --limit-usd 1000000 --scenario-set absolute `
+  --out-dir outputs\absolute_reverse
+```
+
+At the verified 45-pack size: gross USD 90,006,540; worst loss USD 992,624 / CNY 6,650,582; remaining budget USD 7,376; next pack 46 fails at USD 1,016,985.45. Signed futures MV USD −45,006,540; BPV USD 172.63 per +1 bp. This is a supporting validation on the focused 195-scenario set, not a substitute for sizing on the core plus extension grid.
+
+验证的 45 包规模：gross USD 90,006,540；最坏损失 USD 992,624 / CNY 6,650,582；剩余预算 USD 7,376；第 46 包失败于 USD 1,016,985.45。期货 signed MV 为 USD −45,006,540，BPV 为每 +1 bp USD 172.63。这是 195 条聚焦情景上的辅助验证，不能替代核心加扩展情景的定规模。
 
 ## 5. Additional checks actually run / 其他实际运行检查
 

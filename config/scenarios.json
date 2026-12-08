@@ -77,6 +77,77 @@
       {"key": "im_only", "name": "Cross-index IM only [0,0,0,1]", "vector": [0, 0, 0, 1]}
     ]
   },
+  "absolute": {
+    "enabled": true,
+    "expected_count": 195,
+    "description": "Opt-in absolute borrow/basis shock set. Spot is always a relative % return. Borrow is an absolute annualised bp change. The basis family converts a spot-relative basis move q bp into delta_b_bp = -q/tau at each actual DTE. This group is separate from the 13,431 core grid.",
+    "focus_spot_keys": ["neutral", "down_10", "up_10"],
+    "spot_shapes": [
+      {"key": "neutral", "name": "Spot neutral", "vector": [0, 0, 0, 0]},
+      {"key": "down_5", "name": "Spot parallel -5%", "vector": [-5, -5, -5, -5]},
+      {"key": "up_5", "name": "Spot parallel +5%", "vector": [5, 5, 5, 5]},
+      {"key": "down_10", "name": "Spot parallel -10%", "vector": [-10, -10, -10, -10]},
+      {"key": "up_10", "name": "Spot parallel +10%", "vector": [10, 10, 10, 10]},
+      {"key": "crash", "name": "Spot crash [-10,-12,-15,-18]%", "vector": [-10, -12, -15, -18]},
+      {"key": "squeeze", "name": "Spot squeeze [5,7,10,12]%", "vector": [5, 7, 10, 12]},
+      {"key": "small_rotation", "name": "Spot small rotation [-5,-3,5,10]%", "vector": [-5, -3, 5, 10]}
+    ],
+    "parallel_borrow_bp": [
+      {"key": "neutral", "name": "Borrow parallel 0 bp", "vector": [0, 0, 0, 0]},
+      {"key": "up_10", "name": "Borrow parallel +10 bp", "vector": [10, 10, 10, 10]},
+      {"key": "down_10", "name": "Borrow parallel -10 bp", "vector": [-10, -10, -10, -10]},
+      {"key": "up_25", "name": "Borrow parallel +25 bp", "vector": [25, 25, 25, 25]},
+      {"key": "down_25", "name": "Borrow parallel -25 bp", "vector": [-25, -25, -25, -25]},
+      {"key": "up_50", "name": "Borrow parallel +50 bp", "vector": [50, 50, 50, 50]},
+      {"key": "down_50", "name": "Borrow parallel -50 bp", "vector": [-50, -50, -50, -50]},
+      {"key": "up_100", "name": "Borrow parallel +100 bp", "vector": [100, 100, 100, 100]},
+      {"key": "down_100", "name": "Borrow parallel -100 bp", "vector": [-100, -100, -100, -100]},
+      {"key": "up_300", "name": "Borrow parallel +300 bp", "vector": [300, 300, 300, 300]},
+      {"key": "down_300", "name": "Borrow parallel -300 bp", "vector": [-300, -300, -300, -300]},
+      {"key": "up_800", "name": "Borrow parallel +800 bp squeeze tail", "vector": [800, 800, 800, 800]}
+    ],
+    "relative_borrow_pct": [
+      {"key": "down_50", "name": "Borrow relative -50%", "vector": [-50, -50, -50, -50]},
+      {"key": "down_25", "name": "Borrow relative -25%", "vector": [-25, -25, -25, -25]},
+      {"key": "down_10", "name": "Borrow relative -10% (1M -10% ann.)", "vector": [-10, -10, -10, -10]},
+      {"key": "up_10", "name": "Borrow relative +10%", "vector": [10, 10, 10, 10]},
+      {"key": "up_25", "name": "Borrow relative +25%", "vector": [25, 25, 25, 25]},
+      {"key": "up_50", "name": "Borrow relative +50%", "vector": [50, 50, 50, 50]}
+    ],
+    "term_borrow_bp": [
+      {"key": "bear_steepener", "name": "Borrow bear steepener [+100,+50,-50,-100] bp", "vector": [100, 50, -50, -100]},
+      {"key": "bull_steepener", "name": "Borrow bull steepener [-100,-50,+50,+100] bp", "vector": [-100, -50, 50, 100]},
+      {"key": "short_squeeze", "name": "Borrow short-end squeeze [+200,+100,0,0] bp", "vector": [200, 100, 0, 0]},
+      {"key": "long_squeeze", "name": "Borrow long-end squeeze [0,0,+100,+200] bp", "vector": [0, 0, 100, 200]},
+      {"key": "front_inversion", "name": "Borrow front inversion [+150,-50,0,0] bp", "vector": [150, -50, 0, 0]},
+      {"key": "back_inversion", "name": "Borrow back inversion [0,0,-50,+150] bp", "vector": [0, 0, -50, 150]},
+      {"key": "butterfly_positive", "name": "Borrow positive butterfly [+100,-50,-50,+100] bp", "vector": [100, -50, -50, 100]},
+      {"key": "butterfly_negative", "name": "Borrow negative butterfly [-100,+50,+50,-100] bp", "vector": [-100, 50, 50, -100]}
+    ],
+    "index_borrow_bp": [
+      {"key": "IH_up_50", "name": "IH borrow +50 bp", "vector": [50, 0, 0, 0]},
+      {"key": "IH_down_50", "name": "IH borrow -50 bp", "vector": [-50, 0, 0, 0]},
+      {"key": "IF_up_50", "name": "IF borrow +50 bp", "vector": [0, 50, 0, 0]},
+      {"key": "IF_down_50", "name": "IF borrow -50 bp", "vector": [0, -50, 0, 0]},
+      {"key": "IC_up_50", "name": "IC borrow +50 bp", "vector": [0, 0, 50, 0]},
+      {"key": "IC_down_50", "name": "IC borrow -50 bp", "vector": [0, 0, -50, 0]},
+      {"key": "IM_up_50", "name": "IM borrow +50 bp", "vector": [0, 0, 0, 50]},
+      {"key": "IM_down_50", "name": "IM borrow -50 bp", "vector": [0, 0, 0, -50]},
+      {"key": "small_up", "name": "Small-cap borrow +[0,0,50,100] bp", "vector": [0, 0, 50, 100]},
+      {"key": "large_up", "name": "Large-cap borrow +[100,50,0,0] bp", "vector": [100, 50, 0, 0]},
+      {"key": "divergence", "name": "Borrow divergence +[50,25,-25,-50] bp", "vector": [50, 25, -25, -50]}
+    ],
+    "basis_spot_bp": [
+      {"key": "up_25", "name": "Basis +25 bp of spot -> borrow move", "vector": [25, 25, 25, 25]},
+      {"key": "down_25", "name": "Basis -25 bp of spot -> borrow move", "vector": [-25, -25, -25, -25]},
+      {"key": "up_50", "name": "Basis +50 bp of spot -> borrow move", "vector": [50, 50, 50, 50]},
+      {"key": "down_50", "name": "Basis -50 bp of spot -> borrow move", "vector": [-50, -50, -50, -50]},
+      {"key": "up_100", "name": "Basis +100 bp of spot -> borrow move", "vector": [100, 100, 100, 100]},
+      {"key": "down_100", "name": "Basis -100 bp of spot -> borrow move", "vector": [-100, -100, -100, -100]},
+      {"key": "up_200", "name": "Basis +200 bp of spot -> borrow move", "vector": [200, 200, 200, 200]},
+      {"key": "down_200", "name": "Basis -200 bp of spot -> borrow move", "vector": [-200, -200, -200, -200]}
+    ]
+  },
   "extensions": {
     "enabled": true,
     "index_shocks": [

@@ -108,6 +108,8 @@ def _build_scenario_set(args, configs, market):
     """Return (scenarios, meta, historical_data, historical_meta)."""
     mode = getattr(args, "scenario_set", "hypothetical")
     group_value = getattr(args, "groups", None)
+    if mode == "absolute":
+        group_value = ["absolute"]
     if group_value is None:
         group_value = configs["scenarios"].get("default_scenario_groups", ["core", "extensions"])
     if isinstance(group_value, str):
@@ -118,7 +120,7 @@ def _build_scenario_set(args, configs, market):
     metas = []
     hist = None
     hist_meta = None
-    if mode in ("hypothetical", "combined"):
+    if mode in ("hypothetical", "combined", "absolute"):
         sc, meta = build_scenario_set(
             configs["scenarios"], groups=groups, severity=severity,
             include_pairs=bool(getattr(args, "include_pairs", False)),
@@ -153,6 +155,8 @@ def _build_scenario_set(args, configs, market):
     if mode in ("hypothetical", "combined") and metas:
         meta["core"] = metas[0].get("core")
         meta["extensions"] = metas[0].get("extensions")
+    if mode == "absolute" and metas:
+        meta["absolute"] = metas[0].get("absolute")
     meta["historical"] = hist_meta
     meta["mode"] = mode
     meta["requested_groups"] = groups
@@ -528,9 +532,10 @@ def build_parser():
         p.add_argument("--borrow", action="append",
                        help="IH=4.0,4.1,4.3,4.5,4.6 annualized %% at 30/60/90/180/270d")
         p.add_argument("--scenario-set", default="hypothetical",
-                       choices=["hypothetical", "historical", "combined"])
+                       choices=["hypothetical", "historical", "combined", "absolute"],
+                       help="absolute selects the opt-in absolute borrow/basis group")
         p.add_argument("--groups", default=None,
-                       help="hypothetical groups, e.g. core,extensions (default from config)")
+                       help="hypothetical groups, e.g. core,extensions,absolute (default from config)")
         p.add_argument("--severity", type=float, help="scenario strength multiplier")
         p.add_argument("--include-pairs", action="store_true",
                        help="add 120 two-leg spread scenarios")

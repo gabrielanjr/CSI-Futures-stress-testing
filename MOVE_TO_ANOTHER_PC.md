@@ -22,11 +22,10 @@ if_futures_stress/
 │  ├─ sizing.py               # 反向规模：连续解、整数候选、约束验证
 │  ├─ historical.py           # 宽表/长表历史 CSV、窗口、Δb 映射
 │  ├─ report.py               # CSV、屏幕摘要、HTML、配置摘要
-│  ├─ results.py              # 结果对象与单位/损失定义
 │  └─ utils.py                # JSON/CSV、日期、哈希、格式化
 ├─ tests/
 │  ├─ __init__.py
-│  └─ test_acceptance.py      # 19 个 unittest，含验收数字
+│  └─ test_acceptance.py      # 26 个 unittest，含验收数字
 ├─ config/                    # 唯一需要日常编辑的参数目录
 │  ├─ market.json             # 快照、现货、到期日、16 条报价、Borrow、乘数、费用、保证金、底层因子
 │  ├─ strategies.json         # 组合模板、腿比例、Delta Bias 默认值
@@ -42,17 +41,20 @@ if_futures_stress/
 ├─ data/
 │  ├─ synthetic_history.csv   # 合成的 2015–2024 历史，仅演示，不是真实行情
 │  └─ README.md
-├─ examples/README.md         # 四套示例命令与结果
+├─ examples/README.md         # 五套示例命令与结果（四套核心 + 绝对冲击）
 ├─ outputs/                   # 运行结果；可删除，不是代码
 │  ├─ example_hypothetical_forward/
 │  ├─ example_historical_forward/
 │  ├─ example_hypothetical_reverse/
 │  ├─ example_combined_reverse/
+│  ├─ example_absolute_borrow/
+│  ├─ absolute_reverse/       # 绝对冲击下的反向规模验证
 │  └─ validation/
 ├─ README.md                  # 使用手册，英文在前、中文在后
 ├─ RESULTS.md                 # 实际运行记录与验收结果
 ├─ CODE_SUMMARY.md            # 代码结构导读
 ├─ python_source_bundle.txt   # 14 个 .py 的合并文本
+├─ ABSOLUTE_SHOCKS.md         # 绝对 Borrow/基差与 BPV 公式
 └─ MOVE_TO_ANOTHER_PC.md      # 本文
 ```
 
@@ -113,7 +115,7 @@ MOVE_TO_ANOTHER_PC.md
 - Python 3.6.10 或更高版本；**不需要 pip install，不依赖 pandas/numpy/scipy**。
 - 不需要联网，不需要数据库，不需要 Streamlit/CVXPY。
 
-> 实际验证环境：Python 3.14.6 与 3.12.10 均 19/19 通过；本机没有 Python 3.6.10，因此 3.6 运行时未实测，只做了 `ast.parse(feature_version=(3,6))` 语法兼容检查。
+> 实际验证环境：Python 3.14.6 与 3.12.10 均 26/26 通过；本机没有 Python 3.6.10，因此 3.6 运行时未实测，只做了 `ast.parse(feature_version=(3,6))` 语法兼容检查。
 
 ### 2.3 迁移步骤
 
@@ -149,7 +151,7 @@ MOVE_TO_ANOTHER_PC.md
    python -m unittest discover -v
    ```
 
-   预期：`Ran 19 tests ... OK`。若中文输出乱码，先执行：
+   预期：`Ran 26 tests ... OK`。若中文输出乱码，先执行：
 
    ```powershell
    chcp 65001
@@ -343,6 +345,7 @@ python -c "import json; json.load(open('config/market.json', encoding='utf-8'))"
 适合调整冲击大小、方向、启用哪些情景、跑多少组合。
 
 - 核心 Spot/Basis/Term/Cross 形状：`config/scenarios.json` 的 `core`。
+- 绝对 Borrow/基差组：`config/scenarios.json` 的 `absolute`；用 `--scenario-set absolute` 或 `--groups core,absolute`。
 - 扩展通道：`extensions.direct_points`、`financing_bp`、`short_adjust_bp`、`dividend_*`、`residual_points`、`joint`。
 - 强度：`--severity` 或 `active_severity`。
 - 情景集合：`--groups core,extensions`；配对/网格：`--include-pairs`、`--include-grids`。
@@ -393,6 +396,8 @@ python -c "import json; json.load(open('config/market.json', encoding='utf-8'))"
 |---|---|
 | 看组合对现货涨跌的敏感度 | `--groups core`，Spot 形状 |
 | 看基差/贴水变化 | 核心 Basis + Term，或用 `basis_bp` 扩展 |
+| 看 Borrow 绝对动 bp | `--scenario-set absolute`；绝对 bp 与 BPV 见 `ABSOLUTE_SHOCKS.md` |
+| 看 1M Borrow 相对 −10% | `absolute.relative_borrow_pct`，或手工 `term_bp=[-45,0,0,0]` |
 | 看融资/融券/股息分解 | `extensions.financing_bp`、`short_adjust_bp`、`dividend_*` |
 | 看历史极端窗口 | `--scenario-set historical`，1/5/10 日 |
 | 看单一腿极端 | `--include-pairs`（120 对 × 双向 × 3 档） |

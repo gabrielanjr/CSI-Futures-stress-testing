@@ -2,9 +2,9 @@
 
 项目根目录：`D:\quant\if_futures_stress`  
 源码汇总：[`python_source_bundle.txt`](python_source_bundle.txt)  
-共 14 个 Python 文件、约 4,700 行（含空行与注释），只用 Python 标准库。
+共 14 个 Python 文件、约 5,000 行（含空行与注释），只用 Python 标准库。
 
-这份导读按“数据流”解释代码，不替代源码。完整源码按文件顺序放在 `python_source_bundle.txt`，每个文件前有分隔标题，可直接搜索 `===== ifstress/xxx.py =====` 跳转。
+这份导读按“数据流”解释代码，不替代源码。完整源码按文件顺序放在 `python_source_bundle.txt`，每个文件前有分隔标题，可直接搜索 `# FILE n/14: ifstress/xxx.py` 跳转。
 
 ---
 
@@ -17,14 +17,14 @@
 | `ifstress/utils.py` | 241 | 错误类型、JSON/CSV 读写、日期、哈希、格式化 |
 | `ifstress/pricing.py` | 251 | ACT/365、期货模型、Borrow、基差桥接、股息桶、插值 |
 | `ifstress/config.py` | 430 | 加载三份 JSON、命令行覆盖、构造 16 腿市场快照 |
-| `ifstress/scenarios.py` | 488 | 13,431 核心情景、扩展情景、价差对、五状态网格 |
+| `ifstress/scenarios.py` | 604 | 13,431 核心情景、扩展情景、价差对、五状态网格 |
 | `ifstress/strategies.py` | 603 | 269 个策略模板、组合构造、Delta Bias、规模换算 |
-| `ifstress/valuation.py` | 542 | 分通道重估、逐腿 P&L、归因、保证金、执行成本 |
+| `ifstress/valuation.py` | 627 | 分通道重估、逐腿 P&L、归因、保证金、执行成本 |
 | `ifstress/historical.py` | 457 | 宽/长表 CSV、历史窗口、Δb 映射、合成历史 |
-| `ifstress/sizing.py` | 352 | 反向规模：连续解 + 整数候选全量重估 |
-| `ifstress/report.py` | 405 | CSV/HTML/屏幕摘要、配置摘要、Top 10 |
-| `ifstress/cli.py` | 638 | `forward`、`reverse`、`history-import` 等子命令 |
-| `tests/test_acceptance.py` | 287 | 19 个验收测试 |
+| `ifstress/sizing.py` | 360 | 反向规模：连续解 + 整数候选全量重估 |
+| `ifstress/report.py` | 444 | CSV/HTML/屏幕摘要、配置摘要、Top 10 |
+| `ifstress/cli.py` | 643 | `forward`、`reverse`、`history-import` 等子命令 |
+| `tests/test_acceptance.py` | 377 | 26 个验收测试 |
 | `tests/__init__.py` | 1 | 测试包标记 |
 
 ---
@@ -203,6 +203,51 @@ core + extensions         13,501
 all                       15,471
 ```
 
+### 4.1 绝对 Borrow 组（195）
+
+`generate_absolute_scenarios` 是独立可选组，不混入上面的默认计数：
+
+```text
+8 Spot × 12 平行 Borrow           = 96
+6 相对 Borrow × 3 焦点 Spot        = 18
+8 期限 Borrow × 3 焦点 Spot        = 24
+11 单指数 Borrow × 3 焦点 Spot     = 33
+8 相对现货基差 × 3 焦点 Spot       = 24
+总计                                = 195
+```
+
+情景字段：
+
+```python
+{"channel": "borrow",
+ "spot_pct": [...],            # 相对 %，不是点数
+ "borrow_bp": [...],           # 三选一：绝对年化 bp
+ # "borrow_rel_pct": [...],    # 或：各腿 base b 的百分比
+ # "basis_spot_bp": [...],     # 或：相对现货基差 bp
+ "term_bp": [...]}             # 可选期限形状
+```
+
+`valuation.py` 的 `_borrow_delta_bp`：
+
+```text
+borrow_bp:      Δb_bp = borrow_bp[idx]
+borrow_rel_pct: Δb_bp = b_base * 10000 * rel_pct / 100
+basis_spot_bp:  Δb_bp = -q / tau
+term_bp:        Δb_bp += term_bp[tenor] * cross_index[idx]
+```
+
+全量重估：`b_st = b + Δb_bp/10000`，再用 `F_model(S_st,b_st,tau)` 桥接；归因把 spot 放在基准 b、borrow 放在基准 S，交互项对账。
+
+BPV 代理（`evaluate_portfolio` 逐腿累计）：
+
+```text
+signed_MV = qty * multiplier * base_price
+BPV       = -signed_MV / 10000 * dte_days / 365
+approx    = BPV * Δb_bp
+```
+
+报告同时给出 `borrow_reval_pnl_*`（全量重估）、`borrow_approx_pnl_*`（BPV 近似）和 `borrow_reval_residual_*`（差额）。详见 `ABSOLUTE_SHOCKS.md`。
+
 ---
 
 ## 5. 策略与组合构造
@@ -342,19 +387,20 @@ init              写空模板和模板目录
 
 ## 9. 测试覆盖
 
-`tests/test_acceptance.py` 共 19 个测试：
+`tests/test_acceptance.py` 共 26 个测试：
 
 - 零冲击逐腿为零、USD/CNY 只换一次、Borrow 上升压低期货价
 - IF 乘数 300；四腿负蝶式 3,600,000 CNY；±40 点盒子 4,800,000 CNY
 - 15 点股息 Q1→Q2，空 100/多 100 → −450,000 CNY
-- 13,431 核心组合、Top 10 排序与并列
+- 13,431 核心组合、195 个绝对 Borrow/基差情景、Top 10 排序与并列
+- BPV 公式、相对 Borrow 换算、基差 bp 按 tau 换算
 - Δb 方向、插值与缺档跳过、到期跨越、换月 old/target
 - 整数化不越限、空组合、零损失边界
 - 全部非 custom 模板可构造
 - 自定义现货 β 放大 P&L
 - 现货浮亏不制造期货保证金缺口
 
-实际结果：Python 3.14.6 下 19/19 通过；Python 3.12.10 下 19/19 通过。详见 [`RESULTS.md`](RESULTS.md)。
+实际结果：Python 3.14.6 下 26/26 通过（1.129 秒）；Python 3.12.10 下 26/26 通过（1.189 秒）。详见 [`RESULTS.md`](RESULTS.md)。
 
 ---
 

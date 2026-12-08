@@ -40,6 +40,10 @@ def _result_row(res):
         "stress_loss_cny": round(res["stress_loss_cny"], 4),
         "stress_loss_usd": round(res["stress_loss_usd"], 4),
         "fees_cny": round(res["fees_cny"], 4),
+        "borrow_reval_pnl_cny": round(res.get("borrow_reval_pnl_cny", 0.0), 4),
+        "borrow_reval_pnl_usd": round(res.get("borrow_reval_pnl_usd", 0.0), 4),
+        "borrow_approx_pnl_cny": round(res.get("borrow_approx_pnl_cny", 0.0), 4),
+        "borrow_approx_pnl_usd": round(res.get("borrow_approx_pnl_usd", 0.0), 4),
         "margin_required_cny": round(res["margin_required_cny"], 4),
         "worst_leg": ("%s %s %s" % (worst_leg["index"], worst_leg["tenor"], worst_leg["kind"])
                       if worst_leg else ""),
@@ -77,6 +81,10 @@ def _leg_rows(result):
             "pnl_cny": round(l["pnl_cny"], 4),
             "pnl_usd": round(l["pnl_usd"], 4),
             "notional_cny": round(l["base_notional_cny"], 4),
+            "borrow_mv_cny": round(l.get("borrow_mv_cny", 0.0), 4),
+            "borrow_bpv_cny": round(l.get("borrow_bpv_cny", 0.0), 4),
+            "borrow_delta_bp": round(l.get("borrow_delta_bp", 0.0), 6),
+            "borrow_approx_pnl_cny": round(l.get("borrow_approx_pnl_cny", 0.0), 4),
             "delta_cny_per_point": round(l["quantity"] * l["multiplier"], 6),
         })
     return rows
@@ -147,6 +155,14 @@ def _sizing_rows(sizing_reports, market):
             "verified_gross_cny": round(r["verified_gross_cny"], 4),
             "verified_loss_usd": round(r["verified_loss_usd"], 4),
             "verified_loss_cny": round(r["verified_loss_cny"], 4),
+            "borrow_mv_usd": (round(r["best"]["worst_result"]["borrow_mv_cny"]
+                                    / market["fx_usdcny"], 4) if r["best"] else 0.0),
+            "borrow_bpv_usd_per_bp": (round(r["best"]["worst_result"]["borrow_bpv_cny"]
+                                            / market["fx_usdcny"], 6) if r["best"] else 0.0),
+            "worst_borrow_reval_usd": (round(r["best"]["worst_result"]["borrow_reval_pnl_cny"]
+                                             / market["fx_usdcny"], 4) if r["best"] else 0.0),
+            "worst_borrow_approx_usd": (round(r["best"]["worst_result"]["borrow_approx_pnl_cny"]
+                                              / market["fx_usdcny"], 4) if r["best"] else 0.0),
             "remaining_budget_usd": round(r["remaining_budget_usd"], 4),
             "status": r["status"],
             "binding_next_scale": r["binding"],
@@ -217,11 +233,18 @@ def write_forward_artifacts(output_dir, run_id, market, scenario_meta, results,
         {"metric": "gross_notional_usd", "value": round(portfolio["gross_notional_usd"], 4)},
         {"metric": "gross_notional_cny", "value": round(portfolio["gross_notional_cny"], 4)},
         {"metric": "net_notional_usd", "value": round(portfolio["net_notional_usd"], 4)},
+        {"metric": "borrow_mv_cny", "value": round(worst.get("borrow_mv_cny", 0.0), 4)},
+        {"metric": "borrow_mv_usd", "value": round(worst.get("borrow_mv_usd", 0.0), 4)},
+        {"metric": "borrow_bpv_cny_per_bp", "value": round(worst.get("borrow_bpv_cny", 0.0), 6)},
+        {"metric": "borrow_bpv_usd_per_bp", "value": round(worst.get("borrow_bpv_usd", 0.0), 6)},
         {"metric": "worst_scenario", "value": worst["scenario_id"]},
         {"metric": "worst_scenario_name", "value": worst["scenario_name"]},
         {"metric": "worst_stress_loss_usd", "value": round(worst["stress_loss_usd"], 4)},
         {"metric": "worst_stress_loss_cny", "value": round(worst["stress_loss_cny"], 4)},
         {"metric": "worst_net_pnl_usd", "value": round(worst["net_pnl_usd"], 4)},
+        {"metric": "worst_borrow_reval_pnl_usd", "value": round(worst.get("borrow_reval_pnl_usd", 0.0), 4)},
+        {"metric": "worst_borrow_approx_pnl_usd", "value": round(worst.get("borrow_approx_pnl_usd", 0.0), 4)},
+        {"metric": "worst_borrow_reval_residual_usd", "value": round(worst.get("borrow_reval_residual_usd", 0.0), 6)},
         {"metric": "worst_margin_gap_cny", "value": round(worst["margin_gap_cny"], 4)},
         {"metric": "worst_execution_cost_cny", "value": round(worst.get("execution_cost_cny", 0.0), 4)},
         {"metric": "positive_scenarios", "value": sum(1 for r in results if r["stress_loss_cny"] > 0)},
@@ -232,23 +255,29 @@ def write_forward_artifacts(output_dir, run_id, market, scenario_meta, results,
     write_csv(paths["scenario_results"],
               ["scenario_id", "scenario_name", "group", "subgroup", "channel", "shape",
                "net_pnl_cny", "net_pnl_usd", "gross_pnl_cny", "stress_loss_cny", "stress_loss_usd",
-               "fees_cny", "margin_required_cny", "worst_leg", "worst_leg_pnl_cny", "source"],
+               "fees_cny", "borrow_reval_pnl_cny", "borrow_reval_pnl_usd",
+               "borrow_approx_pnl_cny", "borrow_approx_pnl_usd",
+               "margin_required_cny", "worst_leg", "worst_leg_pnl_cny", "source"],
               _scenario_rows(results))
     write_csv(paths["top10"],
               ["rank", "scenario_id", "scenario_name", "group", "subgroup", "channel", "shape",
                "net_pnl_cny", "net_pnl_usd", "gross_pnl_cny", "stress_loss_cny", "stress_loss_usd",
-               "fees_cny", "margin_required_cny", "worst_leg", "worst_leg_pnl_cny", "source"],
+               "fees_cny", "borrow_reval_pnl_cny", "borrow_reval_pnl_usd",
+               "borrow_approx_pnl_cny", "borrow_approx_pnl_usd",
+               "margin_required_cny", "worst_leg", "worst_leg_pnl_cny", "source"],
               _top_rows(results))
     write_csv(paths["legs_worst"],
               ["index", "tenor", "kind", "leg_key", "strategy", "role", "quantity",
                "direction", "multiplier", "base_price", "stress_price", "price_change",
-               "pnl_cny", "pnl_usd", "notional_cny", "delta_cny_per_point"],
+               "pnl_cny", "pnl_usd", "notional_cny", "borrow_mv_cny", "borrow_bpv_cny",
+               "borrow_delta_bp", "borrow_approx_pnl_cny", "delta_cny_per_point"],
               _leg_rows(worst))
     write_csv(paths["legs_top10"],
               ["rank", "scenario_id", "index", "tenor", "kind", "leg_key", "strategy",
                "role", "quantity", "direction", "multiplier", "base_price",
                "stress_price", "price_change", "pnl_cny", "pnl_usd", "notional_cny",
-               "delta_cny_per_point"],
+               "borrow_mv_cny", "borrow_bpv_cny", "borrow_delta_bp",
+               "borrow_approx_pnl_cny", "delta_cny_per_point"],
               _top_leg_rows(sorted(results, key=lambda r: (-r["stress_loss_cny"],
                                                           r["scenario_id"]))[:10]))
     write_csv(paths["attribution_worst"],
@@ -289,7 +318,9 @@ def write_sizing_artifacts(output_dir, run_id, sizing_reports, configs, market,
                "limit_usd", "limit_cny", "limit_usd_million", "worst_loss_per_pack_usd",
                "continuous_scale", "continuous_gross_usd", "verified_scale_integer",
                "verified_gross_usd", "verified_gross_cny", "verified_loss_usd",
-               "verified_loss_cny", "remaining_budget_usd", "status", "binding_next_scale",
+               "verified_loss_cny", "borrow_mv_usd", "borrow_bpv_usd_per_bp",
+               "worst_borrow_reval_usd", "worst_borrow_approx_usd",
+               "remaining_budget_usd", "status", "binding_next_scale",
                "spot_leg_count", "spot_notional_cny", "spot_notional_usd",
                "future_lots", "actual_delta_bias_pct", "worst_scenario",
                "margin_required_cny", "margin_gap_cny", "next_scale", "next_failure", "method"],
@@ -366,6 +397,14 @@ def screen_summary(market, scenario_meta, results, portfolio, sizing_reports=Non
     lines.append("Margin required %s | gap %s | execution stress %s" % (
         fmt_cny(worst["margin_required_cny"]), fmt_cny(worst["margin_gap_cny"]),
         fmt_cny(worst.get("execution_cost_cny", 0.0))))
+    lines.append("Borrow exposure: signed futures MV %s | BPV %s per +1 bp" % (
+        fmt_usd(worst.get("borrow_mv_usd", 0.0)),
+        fmt_usd(worst.get("borrow_bpv_usd", 0.0))))
+    if worst.get("channel") == "borrow":
+        lines.append("Borrow P&L (full reval) %s | BPV approx %s | residual %s" % (
+            fmt_usd(worst.get("borrow_reval_pnl_usd", 0.0)),
+            fmt_usd(worst.get("borrow_approx_pnl_usd", 0.0)),
+            fmt_usd(worst.get("borrow_reval_residual_usd", 0.0))))
     if sizing_reports:
         lines.append("Worst scenario at the verified size:")
     else:

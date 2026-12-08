@@ -16,7 +16,7 @@ from .pricing import INDEX_ORDER, TENOR_ORDER, PricingError
 from .utils import UserError
 
 VALID_CHANNELS = ("curve", "basis_bp", "direct", "fundamental",
-                  "convergence", "historical_curve")
+                  "convergence", "historical_curve", "borrow")
 
 
 def _vector(value, field, length=4):
@@ -137,6 +137,99 @@ def generate_core_scenarios(core, severity=1.0):
                                         and term.get("enabled", True)
                                         and cross.get("enabled", True)),
                     }
+
+
+def _absolute_scenario(family, item, spot, severity, subgroup, fields):
+    """Build one absolute-borrow scenario.
+
+    ``fields`` contains exactly one of ``borrow_bp``/``borrow_rel_pct``/
+    ``basis_spot_bp`` plus an optional ``term_bp``.  ``spot_pct`` is always a
+    relative percentage return, never index points.
+    """
+    key = item["key"]
+    spot_key = spot["key"]
+    sc = {
+        "id": _scenario_id(("abs", family, key, spot_key), severity),
+        "name": "%s | %s" % (item.get("name", key), spot.get("name", spot_key)),
+        "group": "absolute",
+        "subgroup": subgroup,
+        "channel": "borrow",
+        "spot_pct": _scale(_vector(spot.get("vector"), "absolute.spot.vector"), severity),
+        "cross_index": [1.0, 1.0, 1.0, 1.0],
+        "severity": float(severity),
+        "units": ("spot relative %, borrow delta bp absolute, term delta bp absolute; "
+                  "basis spot bp converted by -basis/(tau*10000)"),
+        "tags": ["absolute", subgroup, "spot:" + spot_key],
+        "enabled": bool(item.get("enabled", True) and spot.get("enabled", True)),
+    }
+    for field in ("borrow_bp", "borrow_rel_pct", "term_bp", "basis_spot_bp"):
+        if field in fields:
+            sc[field] = _scale(_vector(fields[field], field), severity)
+    return sc
+
+
+def generate_absolute_scenarios(absolute, severity=1.0):
+    """Generate the opt-in absolute borrow/basis shock set.
+
+    This group is deliberately separate from the 13,431 core grid.  It keeps
+    spot shocks relative and expresses borrow shocks in absolute bp, with one
+    family that converts a spot-relative basis move into a per-tenor borrow
+    move using ``delta_b_bp = -basis_spot_bp / tau``.
+    """
+    if not absolute.get("enabled", True):
+        return []
+    severity = float(severity)
+    spots = absolute.get("spot_shapes", [])
+    if not spots:
+        raise UserError("Absolute scenario group needs spot_shapes.")
+    spot_map = dict((s["key"], s) for s in spots)
+    focus_keys = absolute.get("focus_spot_keys", ["neutral", "down_10", "up_10"])
+    focus = [spot_map[k] for k in focus_keys if k in spot_map]
+    if not focus:
+        focus = spots[:3]
+    out = []
+
+    for item in absolute.get("parallel_borrow_bp", []):
+        if not item.get("enabled", True):
+            continue
+        for spot in spots:
+            out.append(_absolute_scenario(
+                "parallel", item, spot, severity, "absolute_parallel",
+                {"borrow_bp": item.get("vector")}))
+
+    for item in absolute.get("relative_borrow_pct", []):
+        if not item.get("enabled", True):
+            continue
+        for spot in focus:
+            out.append(_absolute_scenario(
+                "relative", item, spot, severity, "absolute_relative",
+                {"borrow_rel_pct": item.get("vector")}))
+
+    for item in absolute.get("term_borrow_bp", []):
+        if not item.get("enabled", True):
+            continue
+        for spot in focus:
+            out.append(_absolute_scenario(
+                "term", item, spot, severity, "absolute_term",
+                {"borrow_bp": [0.0, 0.0, 0.0, 0.0],
+                 "term_bp": item.get("vector")}))
+
+    for item in absolute.get("index_borrow_bp", []):
+        if not item.get("enabled", True):
+            continue
+        for spot in focus:
+            out.append(_absolute_scenario(
+                "index", item, spot, severity, "absolute_index",
+                {"borrow_bp": item.get("vector")}))
+
+    for item in absolute.get("basis_spot_bp", []):
+        if not item.get("enabled", True):
+            continue
+        for spot in focus:
+            out.append(_absolute_scenario(
+                "basis", item, spot, severity, "absolute_basis_to_borrow",
+                {"basis_spot_bp": item.get("vector")}))
+    return out
 
 
 def _base_extension(sid, name, key, subgroup, channel, severity, tags=None):
@@ -382,12 +475,19 @@ def validate_scenario(sc):
             _vector(sc[field], "%s.%s" % (sc["id"], field))
     for field in ("basis_bp", "financing_bp", "short_adjust_bp", "residual_points",
                   "direct_tenor_points", "dividend_change_pct_by_bucket",
-                  "dividend_bucket_changes"):
+                  "dividend_bucket_changes", "borrow_bp", "borrow_rel_pct",
+                  "term_bp", "basis_spot_bp"):
         if field in sc:
             _vector(sc[field], "%s.%s" % (sc["id"], field))
     if sc.get("channel") == "direct" and "direct_tenor_points" not in sc and "leg_points" not in sc:
         raise UserError("Direct scenario %s needs direct_tenor_points or leg_points."
                         % sc["id"])
+    if sc.get("channel") == "borrow":
+        drivers = [f for f in ("borrow_bp", "borrow_rel_pct", "basis_spot_bp")
+                   if f in sc]
+        if len(drivers) != 1:
+            raise UserError("Borrow scenario %s needs exactly one of borrow_bp, "
+                            "borrow_rel_pct, basis_spot_bp." % sc["id"])
     return sc
 
 
@@ -415,6 +515,19 @@ def build_scenario_set(scenarios_config, groups=None, severity=None,
                 "Core count is %d, config declares %d. Edits to shape lists change the grid."
                 % (core_meta["calculated_count"], core_meta["declared_expected_count"]))
         out.extend(list(generate_core_scenarios(core, active_severity)))
+    abs_meta = None
+    if "absolute" in groups:
+        absolute = copy.deepcopy(scenarios_config.get("absolute", {}))
+        abs_scenarios = generate_absolute_scenarios(absolute, active_severity)
+        out.extend(abs_scenarios)
+        abs_meta = {"count": len(abs_scenarios),
+                    "expected_count": absolute.get("expected_count"),
+                    "matches_declared": (absolute.get("expected_count") is None or
+                                         len(abs_scenarios) == absolute.get("expected_count"))}
+        if not abs_meta["matches_declared"]:
+            abs_meta["warning"] = (
+                "Absolute group count is %d, config declares %s."
+                % (len(abs_scenarios), absolute.get("expected_count")))
     ext_meta = None
     if "extensions" in groups:
         ext = copy.deepcopy(scenarios_config.get("extensions", {}))
@@ -465,6 +578,7 @@ def build_scenario_set(scenarios_config, groups=None, severity=None,
         "subgroup_counts": subgroups,
         "core": core_meta,
         "extensions": ext_meta,
+        "absolute": abs_meta,
         "severity": active_severity,
         "requested_groups": groups,
     }
@@ -481,6 +595,8 @@ def scenario_set_summary(meta):
             core["term_shapes"], core["cross_patterns"]))
         if core.get("warning"):
             lines.append("  WARNING: " + core["warning"])
+    if meta.get("absolute"):
+        lines.append("  Absolute borrow group: %s" % meta["absolute"])
     if meta.get("extensions"):
         lines.append("  Extensions: %s" % meta["extensions"])
     lines.append("  By group: %s" % meta["group_counts"])

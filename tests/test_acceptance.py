@@ -42,6 +42,24 @@ def _curve(spot=None, basis=None, term=None, cross=None, sid="test:curve"):
     }
 
 
+def _borrow(spot=None, borrow_bp=None, rel_pct=None, basis_spot_bp=None,
+            term_bp=None, sid="test:borrow"):
+    sc = {
+        "id": sid, "name": sid, "channel": "borrow",
+        "spot_pct": spot or [0.0, 0.0, 0.0, 0.0],
+        "cross_index": [1.0, 1.0, 1.0, 1.0],
+    }
+    if borrow_bp is not None:
+        sc["borrow_bp"] = borrow_bp
+    if rel_pct is not None:
+        sc["borrow_rel_pct"] = rel_pct
+    if basis_spot_bp is not None:
+        sc["basis_spot_bp"] = basis_spot_bp
+    if term_bp is not None:
+        sc["term_bp"] = term_bp
+    return sc
+
+
 class Base(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -213,6 +231,78 @@ class ScenarioAndHistory(Base):
         with self.assertRaises(UserError):
             tau_years(self.market["legs"]["IF"]["M1"]["expiry"],
                       self.market["legs"]["IF"]["M1"]["expiry"])
+
+
+class AbsoluteBorrowShocks(Base):
+    @classmethod
+    def setUpClass(cls):
+        super(AbsoluteBorrowShocks, cls).setUpClass()
+        cls.absolute, cls.absolute_meta = build_scenario_set(
+            cls.configs["scenarios"], groups=["absolute"])
+        cls.if_leg = cls.market["legs"]["IF"]["M1"]
+        cls.portfolio = _portfolio([("IF", "M1", 1)])
+
+    def test_absolute_group_count_is_195(self):
+        self.assertEqual(len(self.absolute), 195)
+        self.assertEqual(self.absolute_meta["absolute"]["expected_count"], 195)
+        self.assertEqual(self.absolute_meta["by_group"], {"absolute": 195})
+
+    def test_borrow_bpv_formula(self):
+        result = evaluate_portfolio(self.portfolio, _borrow(), self.market, self.configs)
+        expected = (-1.0 * 300.0 * self.if_leg["base_price"] / 10000.0
+                    * self.if_leg["dte_days"] / 365.0)
+        self.assertLess(result["borrow_bpv_cny"], 0.0)
+        self.assertAlmostEqual(result["borrow_bpv_cny"], expected, places=9)
+        self.assertAlmostEqual(result["borrow_mv_cny"],
+                               self.if_leg["base_price"] * 300.0, places=6)
+
+    def test_zero_absolute_shock_is_zero(self):
+        result = evaluate_portfolio(self.portfolio, _borrow(), self.market, self.configs)
+        self.assertAlmostEqual(result["gross_pnl_cny"], 0.0, places=6)
+        self.assertAlmostEqual(result["borrow_reval_pnl_cny"], 0.0, places=6)
+        self.assertAlmostEqual(result["borrow_approx_pnl_cny"], 0.0, places=6)
+        self.assertAlmostEqual(result["borrow_reval_residual_cny"], 0.0, places=6)
+
+    def test_absolute_borrow_50bp_matches_bpv(self):
+        result = evaluate_portfolio(self.portfolio, _borrow(borrow_bp=[0, 50, 0, 0]),
+                                    self.market, self.configs)
+        self.assertLess(result["borrow_reval_pnl_cny"], 0.0)
+        self.assertAlmostEqual(result["borrow_approx_pnl_cny"],
+                               result["borrow_bpv_cny"] * 50.0, places=6)
+        # Full revaluation and the IR-BPV proxy differ only by the
+        # market-quote vs model-anchor basis, not by the sign or size.
+        self.assertLess(abs(result["borrow_reval_residual_cny"]),
+                        0.01 * abs(result["borrow_reval_pnl_cny"]))
+
+    def test_relative_borrow_minus_10pct_is_minus_10pct_of_b(self):
+        result = evaluate_portfolio(self.portfolio, _borrow(rel_pct=[0, -10, 0, 0]),
+                                    self.market, self.configs)
+        base_b = self.if_leg["borrow_used"]
+        self.assertAlmostEqual(result["legs"][0]["borrow_delta_bp"],
+                               -0.10 * base_b * 10000.0, places=6)
+        self.assertGreater(result["borrow_reval_pnl_cny"], 0.0)
+        self.assertAlmostEqual(result["borrow_approx_pnl_cny"],
+                               result["borrow_bpv_cny"] * (-0.10 * base_b * 10000.0),
+                               places=6)
+
+    def test_basis_spot_bp_is_converted_by_tau(self):
+        result = evaluate_portfolio(self.portfolio,
+                                    _borrow(basis_spot_bp=[0, 100, 0, 0]),
+                                    self.market, self.configs)
+        expected_bp = -100.0 / self.if_leg["tau"]
+        self.assertAlmostEqual(result["legs"][0]["borrow_delta_bp"],
+                               expected_bp, places=6)
+        self.assertGreater(result["borrow_reval_pnl_cny"], 0.0)
+
+    def test_spot_shock_in_absolute_set_is_relative(self):
+        result = evaluate_portfolio(self.portfolio, _borrow(spot=[0, 10, 0, 0]),
+                                    self.market, self.configs)
+        base = self.market["legs"]["IF"]["M1"]
+        expected = (0.10 * base["spot"] * (1.0 - base["borrow_used"] * base["tau"])
+                    * 300.0)
+        self.assertAlmostEqual(result["gross_pnl_cny"], expected, places=6)
+        # No direct-point field is used by the absolute set.
+        self.assertNotIn("direct_tenor_points", _borrow(spot=[0, 10, 0, 0]))
 
 
 class TemplatesAndSizing(Base):

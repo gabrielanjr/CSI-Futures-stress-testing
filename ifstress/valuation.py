@@ -26,10 +26,12 @@ from .pricing import (INDEX_ORDER, TENOR_ORDER, bridge_futures, model_futures,
 from .utils import UserError, safe_div
 
 FACTOR_KEYS = ("spot", "basis_level", "basis_bp", "term", "financing",
-               "short_adjust", "dividend", "residual", "direct", "convergence")
+               "short_adjust", "dividend", "residual", "direct", "convergence",
+               "borrow")
 FACTOR_LABELS = {
     "spot": "Spot return",
     "basis_level": "Basis level",
+    "borrow": "Absolute borrow move",
     "basis_bp": "Basis (spot-relative bp)",
     "term": "Term structure",
     "financing": "Financing rate",
@@ -153,6 +155,34 @@ def _future_base(leg):
     }
 
 
+def _borrow_delta_bp(leg, sc):
+    """Absolute annualised borrow change in bp for a borrow-channel scenario.
+
+    Drivers, exactly one of which is present:
+      * ``borrow_bp``       - absolute parallel/index delta b in bp;
+      * ``borrow_rel_pct``  - percent of the leg's base borrow (1M -10% ann.);
+      * ``basis_spot_bp``   - spot-relative futures basis move q bp, converted
+                              by ``delta_b_bp = -q / tau``.
+
+    ``term_bp`` is an additional tenor-shaped absolute bp move.  Positive
+    delta b widens the futures discount and lowers the futures price.
+    """
+    if sc.get("channel") != "borrow":
+        return 0.0
+    idx = _idx(leg["index"])
+    ti = _tenor(leg["tenor"])
+    cross = _get_vec(sc, "cross_index")[idx]
+    term_bp = _get_vec(sc, "term_bp")[ti] * cross if "term_bp" in sc else 0.0
+    if "basis_spot_bp" in sc:
+        q = _get_vec(sc, "basis_spot_bp")[idx]
+        tau = float(leg["tau"])
+        return -q / tau + term_bp
+    if "borrow_rel_pct" in sc:
+        b = float(leg.get("base_borrow", leg.get("borrow_used", 0.0)))
+        return b * 10000.0 * _get_vec(sc, "borrow_rel_pct")[idx] / 100.0 + term_bp
+    return _get_vec(sc, "borrow_bp")[idx] + term_bp
+
+
 def _future_stress_and_factors(leg, pos, sc, market):
     """Return (stress_price, total_pnl_cny, factor_pnl_dict)."""
     idx = _idx(leg["index"])
@@ -205,6 +235,22 @@ def _future_stress_and_factors(leg, pos, sc, market):
                                                          model_futures(S, b - basis / 100.0, tau)))
         factors["term"] += leg_pnl(bridge_futures(anchor, base_model,
                                                   model_futures(S, b - term_effect / 100.0, tau)))
+        total = leg_pnl(f_stress)
+    elif channel == "borrow":
+        db_bp = _borrow_delta_bp(leg, sc)
+        db = db_bp / 10000.0
+        b_st = b + db
+        f_st_model = model_futures(S_st, b_st, tau)
+        if f_st_model <= 0:
+            raise PricingError("Scenario %s gives non-positive futures for %s-%s."
+                               % (sc["id"], leg["index"], leg["tenor"]))
+        f_stress = bridge_futures(anchor, base_model, f_st_model)
+        # Spot is shocked at base borrow; borrow is shocked at base spot.  The
+        # difference between the two one-factor paths is the interaction.
+        factors["spot"] += leg_pnl(bridge_futures(anchor, base_model,
+                                                  model_futures(S_st, b, tau)))
+        factors["borrow"] += leg_pnl(bridge_futures(anchor, base_model,
+                                                    model_futures(S, b_st, tau)))
         total = leg_pnl(f_stress)
     elif channel == "basis_bp":
         bps = _get_vec(sc, "basis_bp")[idx]
@@ -291,6 +337,9 @@ def evaluate_portfolio(portfolio, scenario, market, configs, fx=None):
     total_gross = 0.0
     factor_total = _empty_factors()
     gross_futures_notional = 0.0
+    borrow_bpv_cny = 0.0
+    borrow_mv_cny = 0.0
+    borrow_approx_pnl_cny = 0.0
     for pos in positions:
         leg = (market.get("legs_by_key") or {}).get(pos.get("leg_key"))
         if leg is None:
@@ -306,6 +355,17 @@ def evaluate_portfolio(portfolio, scenario, market, configs, fx=None):
             qty = float(pos["quantity"])
             base_notional = abs(qty) * mult * float(leg["base_price"])
             gross_futures_notional += base_notional
+            dte_days = float(leg.get("dte_days", 0.0))
+            signed_mv = qty * mult * float(leg["base_price"])
+            # IR-BPV proxy: for 1 bp of annualised borrow, value change is
+            # -signed_MV/10000 * DTE/365.  It is signed, so a short futures
+            # position has positive BPV and gains when borrow rises.
+            borrow_bpv = -signed_mv / 10000.0 * dte_days / 365.0
+            borrow_delta_bp = _borrow_delta_bp(leg, scenario)
+            borrow_approx_pnl = borrow_bpv * borrow_delta_bp
+            borrow_bpv_cny += borrow_bpv
+            borrow_mv_cny += signed_mv
+            borrow_approx_pnl_cny += borrow_approx_pnl
             leg_results.append({
                 "leg_key": leg["leg_key"],
                 "kind": "future",
@@ -317,6 +377,11 @@ def evaluate_portfolio(portfolio, scenario, market, configs, fx=None):
                 "stress_price": stress_price,
                 "price_change": stress_price - float(leg["base_price"]),
                 "base_notional_cny": base_notional,
+                "borrow_mv_cny": signed_mv,
+                "borrow_bpv_cny": borrow_bpv,
+                "borrow_bpv_usd": borrow_bpv / fx,
+                "borrow_delta_bp": borrow_delta_bp,
+                "borrow_approx_pnl_cny": borrow_approx_pnl,
                 "pnl_cny": pnl,
                 "pnl_usd": pnl / fx,
                 "factor_pnl_cny": factors,
@@ -403,6 +468,7 @@ def evaluate_portfolio(portfolio, scenario, market, configs, fx=None):
         delta_by_index[idx] = delta_by_index.get(idx, 0.0) + delta
     for idx in INDEX_ORDER:
         delta_by_index.setdefault(idx, 0.0)
+    borrow_reval_pnl = factor_total.get("borrow", 0.0)
     result = {
         "scenario_id": scenario["id"],
         "scenario_name": scenario.get("name", scenario["id"]),
@@ -429,6 +495,16 @@ def evaluate_portfolio(portfolio, scenario, market, configs, fx=None):
         "stress_loss_usd": stress_loss_cny / fx,
         "gross_notional_cny": total_gross,
         "gross_notional_usd": total_gross / fx,
+        "borrow_mv_cny": borrow_mv_cny,
+        "borrow_mv_usd": borrow_mv_cny / fx,
+        "borrow_bpv_cny": borrow_bpv_cny,
+        "borrow_bpv_usd": borrow_bpv_cny / fx,
+        "borrow_reval_pnl_cny": borrow_reval_pnl,
+        "borrow_reval_pnl_usd": borrow_reval_pnl / fx,
+        "borrow_approx_pnl_cny": borrow_approx_pnl_cny,
+        "borrow_approx_pnl_usd": borrow_approx_pnl_cny / fx,
+        "borrow_reval_residual_cny": borrow_reval_pnl - borrow_approx_pnl_cny,
+        "borrow_reval_residual_usd": (borrow_reval_pnl - borrow_approx_pnl_cny) / fx,
         "factor_pnl_cny": factor_total,
         "factor_pnl_usd": dict((k, v / fx) for k, v in factor_total.items()),
         "interaction_cny": interaction,
@@ -537,6 +613,15 @@ def scenario_shape_text(sc):
         return "spot %s; financing bp %s; short bp %s; residual %s" % (
             sc.get("spot_pct"), sc.get("financing_bp"),
             sc.get("short_adjust_bp"), sc.get("residual_points"))
+    if channel == "borrow":
+        if "basis_spot_bp" in sc:
+            driver = "basis spot bp %s -> delta_b=-q/tau" % sc.get("basis_spot_bp")
+        elif "borrow_rel_pct" in sc:
+            driver = "borrow relative %% %s" % sc.get("borrow_rel_pct")
+        else:
+            driver = "borrow absolute bp %s" % sc.get("borrow_bp")
+        return "spot relative %s; %s; term bp %s" % (
+            sc.get("spot_pct"), driver, sc.get("term_bp", [0, 0, 0, 0]))
     if channel == "convergence":
         return "converge %s to spot" % sc.get("converge_tenors")
     return str(sc.get("channel"))

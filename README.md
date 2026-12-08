@@ -61,9 +61,9 @@ No `pip install` is required. `pandas`, `numpy`, `scipy`, Streamlit and CVXPY ar
 | `list-strategies` | List explicit and generated templates | 列出显式与生成的策略模板 |
 | `init` | Write CSV templates and catalog | 写出 CSV 模板与策略目录 |
 
-Common options: `--valuation-date YYYY-MM-DD`, `--fx 6.7`, repeatable `--expiries M1=2026-12-18` or `IH:M1=...`, repeatable `--spot IH=2600`, repeatable `--borrow IH=4.0,4.1,4.3,4.5,4.6`, `--scenario-set hypothetical|historical|combined`, `--groups core,extensions`, `--severity 0.5|1|1.5|2|3`, `--include-pairs`, `--include-grids`, `--strict`, `--debug`, `--quiet`.
+Common options: `--valuation-date YYYY-MM-DD`, `--fx 6.7`, repeatable `--expiries M1=2026-12-18` or `IH:M1=...`, repeatable `--spot IH=2600`, repeatable `--borrow IH=4.0,4.1,4.3,4.5,4.6`, `--scenario-set hypothetical|historical|combined|absolute`, `--groups core,extensions,absolute`, `--severity 0.5|1|1.5|2|3`, `--include-pairs`, `--include-grids`, `--strict`, `--debug`, `--quiet`.
 
-通用选项：`--valuation-date YYYY-MM-DD`、`--fx 6.7`、可重复的 `--expiries M1=2026-12-18` 或 `IH:M1=...`、可重复的 `--spot IH=2600`、可重复的 `--borrow IH=4.0,4.1,4.3,4.5,4.6`、`--scenario-set hypothetical|historical|combined`、`--groups core,extensions`、`--severity 0.5|1|1.5|2|3`、`--include-pairs`、`--include-grids`、`--strict`、`--debug`、`--quiet`。
+通用选项：`--valuation-date YYYY-MM-DD`、`--fx 6.7`、可重复的 `--expiries M1=2026-12-18` 或 `IH:M1=...`、可重复的 `--spot IH=2600`、可重复的 `--borrow IH=4.0,4.1,4.3,4.5,4.6`、`--scenario-set hypothetical|historical|combined|absolute`、`--groups core,extensions,absolute`、`--severity 0.5|1|1.5|2|3`、`--include-pairs`、`--include-grids`、`--strict`、`--debug`、`--quiet`。
 
 ### Forward / 正向
 
@@ -128,11 +128,11 @@ The CSV has 16 rows (`index,tenor,contract,price,quote_time,price_type,source`).
 
 CSV 共 16 行（`index,tenor,contract,price,quote_time,price_type,source`）。`--in-place` 会原子替换写回 `market.json`；默认写出新文件。
 
-## 4. Four reproducible examples / 四套可复现示例
+## 4. Four core examples plus the absolute-shock example / 四套核心示例与绝对冲击示例
 
 All examples use the synthetic snapshot `SYN-2026-12-04-1500`, FX 6.7000, valuation date 2026-12-04. They demonstrate the mechanics; they are **not** market observations, historical calibration or capacity estimates. Exact commands and artifacts are in `RESULTS.md` and each `outputs/example_*` directory.
 
-四套示例均使用合成快照 `SYN-2026-12-04-1500`、FX 6.7000、估值日 2026-12-04。它们只演示计算机制，**不是**市场观察、历史校准或容量估计。完整命令与产物见 `RESULTS.md` 及各自 `outputs/example_*` 目录。
+所有示例均使用合成快照 `SYN-2026-12-04-1500`、FX 6.7000、估值日 2026-12-04。它们只演示计算机制，**不是**市场观察、历史校准或容量估计。完整命令与产物见 `RESULTS.md` 及各自 `outputs/example_*` 目录。
 
 | Example | Command result | 结果 |
 |---|---|---|
@@ -140,6 +140,7 @@ All examples use the synthetic snapshot `SYN-2026-12-04-1500`, FX 6.7000, valuat
 | Synthetic historical forward | 95 historical windows; spot hedge; worst loss USD 705,614 | 95 个历史窗口；现货套保；最坏损失 USD 705,614 |
 | Hypothetical reverse | 96 packs; USD 1m limit; verified worst loss USD 989,473 | 96 包；USD 100 万限额；已验证最坏损失 USD 989,473 |
 | Combined reverse | 13,596 scenarios; 146 packs; worst loss USD 993,672 | 13,596 个情景；146 包；最坏损失 USD 993,672 |
+| Absolute borrow/basis | 195 absolute scenarios; 10-pack spot hedge; worst loss USD 222,886; BPV USD 38/bp | 195 个绝对情景；10 包现货套保；最坏损失 USD 222,886；BPV 每 bp USD 38 |
 
 Run them:
 
@@ -151,7 +152,13 @@ python -m ifstress.cli forward --scenario-set historical --history-csv data\synt
 python -m ifstress.cli reverse --strategy spot_long_hedge_IF_M1 --limit-usd 1000000 --groups core --out-dir outputs\example_hypothetical_reverse
 
 python -m ifstress.cli reverse --strategy calendar_IF_M1_M2_long --limit-usd 1000000 --scenario-set combined --history-csv data\synthetic_history.csv --windows 1,5,10 --max-history-windows 30 --out-dir outputs\example_combined_reverse
+
+python -m ifstress.cli forward --strategy spot_long_hedge_IF_M1 --notional-usd 10000000 --integer --scenario-set absolute --out-dir outputs\example_absolute_borrow
 ```
+
+The last command is the opt-in absolute-shock set. It is separate from the 13,431 core grid; see `ABSOLUTE_SHOCKS.md` for the formulas and design.
+
+最后一条命令是显式开启的绝对冲击集，独立于 13,431 核心网格；公式与设计见 `ABSOLUTE_SHOCKS.md`。
 
 ## 5. Inputs, units and conventions / 输入、单位与口径
 
@@ -189,15 +196,16 @@ F_stress = F_market + [F_model(S_stress, b_stress, tau) − F_model(S_base, b_ba
 
 这保证零冲击下每条腿损益严格为零。没有报价时以模型价为基准并标记 `MODEL`。工具检查基准价与受压价为正；不合理冲击会报错或进入未运行清单，绝不静默截断。
 
-Factor channels are kept separate: spot return, basis level (annualized pp), spot-relative basis (bp), term structure (annualized pp), financing (bp), securities-lending adjustment (bp), dividends, residual basis (points), direct futures points and convergence. A full revaluation is authoritative; single-factor attribution plus an explicit interaction term reconciles to the full P&L. Direct futures shocks, composite basis shocks and underlying-factor shocks are never summed without de-overlapping.
+Factor channels are kept separate: spot return, basis level (annualized pp), spot-relative basis (bp), absolute/relative Borrow (bp or % of b), term structure (annualized pp), financing (bp), securities-lending adjustment (bp), dividends, residual basis (points), direct futures points and convergence. A full revaluation is authoritative; single-factor attribution plus an explicit interaction term reconciles to the full P&L. Direct futures shocks, composite basis shocks and underlying-factor shocks are never summed without de-overlapping.
 
-因子通道独立呈现：现货收益、基差水平（年化百分点）、相对现货基差（bp）、期限结构（年化百分点）、融资利率（bp）、融券调整（bp）、股息、剩余基差（点）、直接期货点数和收敛。全量重估为准；单因子归因加显式交互项与总损益对账。直接期货冲击、综合基差冲击与底层因子冲击未经脱重不相加。
+因子通道独立呈现：现货收益、基差水平（年化百分点）、相对现货基差（bp）、绝对/相对 Borrow（bp 或 b 的百分比）、期限结构（年化百分点）、融资利率（bp）、融券调整（bp）、股息、剩余基差（点）、直接期货点数和收敛。全量重估为准；单因子归因加显式交互项与总损益对账。直接期货冲击、综合基差冲击与底层因子冲击未经脱重不相加。
 
 ## 7. Scenario library / 情景库
 
 `config/scenarios.json` is editable without code changes.
 
 - **Core 16-contract grid:** 11 spot shapes × 11 basis shapes × (1 zero curve + 22 term shapes × 5 cross-index patterns) = **13,431** scenarios. Shapes include neutral, parallel ±10%, small-cap-led, large-cap-led, rotations, crash, squeeze, isolated index moves, basis level, term steepeners/flatteners, butterflies, roll crowding, quarter mismatch, local tenor moves and cross-index amplification/divergence.
+- **Opt-in absolute borrow group:** **195** scenarios, selected with `--scenario-set absolute`. Spot is a relative % return; Borrow is an absolute annualised bp change. Components: 8 spot shapes × 12 parallel Borrow shocks = 96; 6 relative-Borrow shocks × 3 focus spots = 18; 8 tenor-shaped Borrow shocks × 3 = 24; 11 index-specific Borrow shocks × 3 = 33; 8 spot-relative basis shocks × 3 = 24. This group does not change the 13,431 core count.
 - **Extensions:** isolated index shocks, spot-relative basis bp families, direct futures point shocks (with optional spot scaling), financing, short-adjustment, dividend changes/migrations, residual basis, M1 convergence, joint stress packages, 120 two-leg spread pairs (both directions, three intensities), and two 5^4 five-state grids.
 - **Counts:** 13,431 core; 70 default extensions → 13,501; +720 pairs → 14,221; +1,250 grids → 14,751; everything → 15,471. `--include-pairs` and `--include-grids` opt in to the larger sets. No 5^16 enumeration is attempted.
 - **Strength:** default 1×; `--severity` supports 0.5/1/1.5/2/3. Manual and single-leg overrides live in `manual` scenarios and custom legs.
@@ -205,6 +213,7 @@ Factor channels are kept separate: spot return, basis level (annualized pp), spo
 `config/scenarios.json` 可直接编辑，无需改代码。
 
 - **核心 16 合约网格：** 11 个 Spot 形状 × 11 个 Basis 形状 ×（1 条零曲线 + 22 个期限形状 × 5 个跨指数模式）= **13,431** 个情景。形状包括中性、平行 ±10%、小盘主导、大盘主导、轮动、崩盘、逼空、单指数冲击、基差水平、期限陡峭/平坦、蝶式、换月拥挤、季月错位、单期限局部冲击，以及跨指数放大/分化。
+- **可选绝对 Borrow 组：** 共 **195** 个情景，用 `--scenario-set absolute` 开启。Spot 用相对百分比；Borrow 用绝对年化 bp 变化。组成：8 个 Spot × 12 个平行 Borrow = 96；6 个相对 Borrow × 3 个焦点 Spot = 18；8 个期限型 Borrow × 3 = 24；11 个单指数 Borrow × 3 = 33；8 个相对现货基差 × 3 = 24。该组不改变核心 13,431。
 - **扩展：** 单指数冲击、相对现货 bp 基差族、直接期货点数冲击（可选按现货比例缩放）、融资、融券调整、股息变化/迁移、剩余基差、M1 收敛、联合压力包、120 个两腿价差对（双向、三档强度），以及两个 5^4 五状态网格。
 - **数量：** 核心 13,431；默认扩展 70 → 13,501；加价差对 720 → 14,221；加网格 1,250 → 14,751；全开 → 15,471。`--include-pairs` 与 `--include-grids` 显式开启更大集合。不做 5^16 暴力枚举。
 - **强度：** 默认 1×；`--severity` 支持 0.5/1/1.5/2/3。手动组合与单腿覆盖放在 `manual` 情景和自定义腿中。
@@ -246,11 +255,11 @@ Forward artifacts:
 - `history_summary.csv` — historical windows used/skipped.
 - `screen_summary.txt` — human-readable English screen summary.
 
-Reverse artifacts: `sizing.csv`, `sizing_candidates.csv`, `sizing_config_used.json`, `sizing.html`, `screen_summary.txt`.
+Reverse artifacts: `sizing.csv` (including `borrow_mv_usd`, `borrow_bpv_usd_per_bp`, `worst_borrow_reval_usd`, `worst_borrow_approx_usd`), `sizing_candidates.csv`, `sizing_config_used.json`, `sizing.html`, `screen_summary.txt`.
 
 正向产物：`summary.csv`（快照、最坏损失、保证金、费用、成本/执行压力）、`scenario_results.csv`（全部情景损益）、`top10.csv`（最差十个，情景 ID 确定性排序）、`legs_worst.csv`/`legs_top10.csv`（逐腿基准/受压价、手数、损益）、`attribution_worst.csv`/`attribution_legs_worst.csv`（因子与逐腿归因）、`config_used.json`/`config_digest.json`/`inputs_manifest.json`（生效配置与 SHA-256 审计）、`history_summary.csv`（历史窗口使用/跳过）、`screen_summary.txt`（英文屏幕摘要）。
 
-反向产物：`sizing.csv`、`sizing_candidates.csv`、`sizing_config_used.json`、`sizing.html`、`screen_summary.txt`。
+反向产物：`sizing.csv`（含 `borrow_mv_usd`、`borrow_bpv_usd_per_bp`、`worst_borrow_reval_usd`、`worst_borrow_approx_usd`）、`sizing_candidates.csv`、`sizing_config_used.json`、`sizing.html`、`screen_summary.txt`。
 
 ## 11. Configuration files / 配置文件
 
@@ -274,13 +283,13 @@ The suite is standard-library `unittest` only:
 python -m unittest discover -v
 ```
 
-It covers: zero shock zero P&L on every leg; one-time USD/CNY conversion; Borrow increase lowering the model futures price; ACT/365 and expired contracts; the IF multiplier-300 negative-butterfly case with CNY 3,600,000 loss; the independent ±40-point box with CNY 4,800,000 loss; the 15-point Q1→Q2 dividend migration with −CNY 450,000 P&L; exactly 13,431 core scenarios; Top-10 ordering/ties; Δb direction; interpolation, missing-node skip and no-extrapolation; expiry crossing; roll old/target roles; integer sizing never over the limit; empty portfolio and zero-loss boundary; and all non-custom templates building.
+It covers: zero shock zero P&L on every leg; one-time USD/CNY conversion; Borrow increase lowering the model futures price; ACT/365 and expired contracts; the IF multiplier-300 negative-butterfly case with CNY 3,600,000 loss; the independent ±40-point box with CNY 4,800,000 loss; the 15-point Q1→Q2 dividend migration with −CNY 450,000 P&L; exactly 13,431 core scenarios; the 195 absolute Borrow/basis scenarios; BPV sign and relative-Borrow conversion; Top-10 ordering/ties; Δb direction; interpolation, missing-node skip and no-extrapolation; expiry crossing; roll old/target roles; integer sizing never over the limit; empty portfolio and zero-loss boundary; and all non-custom templates building.
 
-测试仅使用标准库 `unittest`。覆盖：零冲击逐腿零损益；USD/CNY 只转换一次；Borrow 上升压低简化期货价；ACT/365 与到期合约；IF 乘数 300、负蝶式点差损失 CNY 3,600,000；±40 点独立盒子损失 CNY 4,800,000；15 点股息从 Q1 移至 Q2 损益 −CNY 450,000；核心情景恰为 13,431；Top 10 排序与并列；Δb 方向；插值、缺档跳过与不外推；到期跨越；换月原仓/目标仓角色；整数规模不越限；空组合与零损失边界；全部非自定义模板可构建；自定义现货 β 放大损益；现货亏损不产生期货保证金缺口。
+测试仅使用标准库 `unittest`。覆盖：零冲击逐腿零损益；USD/CNY 只转换一次；Borrow 上升压低简化期货价；ACT/365 与到期合约；IF 乘数 300、负蝶式点差损失 CNY 3,600,000；±40 点独立盒子损失 CNY 4,800,000；15 点股息从 Q1 移至 Q2 损益 −CNY 450,000；核心情景恰为 13,431；195 个绝对 Borrow/基差情景；BPV 符号与相对 Borrow 换算；Top 10 排序与并列；Δb 方向；插值、缺档跳过与不外推；到期跨越；换月原仓/目标仓角色；整数规模不越限；空组合与零损失边界；全部非自定义模板可构建；自定义现货 β 放大损益；现货亏损不产生期货保证金缺口。
 
-Validation record (this machine): Windows 11, Intel i7-8700, Python 3.14.6, **19 tests passed in 0.767 s**; the same 19 tests also pass under Python 3.12. No Python 3.6 interpreter is installed on this machine; the source avoids 3.7+ syntax and library features, but execution under an actual 3.6.10 runtime is **not verified here**. See `RESULTS.md` for commands, exact numbers and unverified limits.
+Validation record (this machine): Windows 11, Intel i7-8700, Python 3.14.6, **26 tests passed in 1.129 s**; the same 26 tests also pass under Python 3.12 (1.189 s). No Python 3.6 interpreter is installed on this machine; the source avoids 3.7+ syntax and library features, but execution under an actual 3.6.10 runtime is **not verified here**. See `RESULTS.md` for commands, exact numbers and unverified limits.
 
-本机验证记录：Windows 11、Intel i7-8700、Python 3.14.6，**19 个测试全部通过，用时 0.767 秒**；同一套 19 个测试在 Python 3.12 下也通过。本机未安装 Python 3.6 解释器；源码避免 3.7+ 语法与库特性，但**未在真实 3.6.10 运行时验证**。完整命令、精确数字与未验证限制见 `RESULTS.md`。
+本机验证记录：Windows 11、Intel i7-8700、Python 3.14.6，**26 个测试全部通过，用时 1.129 秒**；同一套 26 个测试在 Python 3.12 下也通过（1.189 秒）。本机未安装 Python 3.6 解释器；源码避免 3.7+ 语法与库特性，但**未在真实 3.6.10 运行时验证**。完整命令、精确数字与未验证限制见 `RESULTS.md`。
 
 ## 13. Limitations / 限制
 
@@ -329,7 +338,7 @@ if_futures_stress/
     example_hypothetical_reverse/  example_combined_reverse/
     validation/
   README.md  RESULTS.md  CODE_SUMMARY.md  python_source_bundle.txt
-  MOVE_TO_ANOTHER_PC.md
+  MOVE_TO_ANOTHER_PC.md  ABSOLUTE_SHOCKS.md
 ```
 
 ## 15. Compliance / 合规说明
